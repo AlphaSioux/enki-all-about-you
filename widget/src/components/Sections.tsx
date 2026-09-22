@@ -201,7 +201,7 @@ export function Balance({ chart }: { chart: ChartOutput }) {
       <div className="section-head"><h2 id="bal-h">{v.self ? "Deine Energie-Balance" : "Energie-Balance"}</h2></div>
       <p className="lead">Jedes Tierkreiszeichen gehört zu einem Element: Feuer, Erde, Luft oder Wasser. Hier {v.self ? "siehst du, wie sich deine" : "siehst du, wie sich die"} zehn Planeten darauf verteilen. Je mehr Planeten in einem Element stehen, desto stärker {v.self ? "prägt dich" : "prägt"} diese Energie.</p>
       <div className="balance">
-        <div>
+        <div className="panel">
           <h3>Elemente · {v.self ? "deine" : "die"} Grundenergie</h3>
           <p className="scale">„3 von 10“ heißt: 3 {v.self ? "deiner" : "der"} 10 Planeten stehen in einem Zeichen dieses Elements.</p>
           <div className="rows" role="list">
@@ -226,7 +226,7 @@ export function Balance({ chart }: { chart: ChartOutput }) {
             <p className="takeaway soft"><strong>{joinDe(lowE)} {lowE.length > 1 ? "kommen" : "kommt"} seltener vor.</strong> Das ist keine Schwäche, sondern ein Bereich, den {v.subject} bewusst üben {v.self ? "kannst" : "kann"}: {lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie ")}.</p>
           )}
         </div>
-        <div>
+        <div className="panel">
           <h3>Handlungsweise · wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}</h3>
           <p className="scale">Jedes Zeichen hat außerdem eine Art zu handeln: anfangen, dranbleiben oder anpassen.</p>
           <div className="rows" role="list">
@@ -245,7 +245,15 @@ export function Balance({ chart }: { chart: ChartOutput }) {
           <p className="takeaway"><strong>Die meisten Planeten ({maxQ} von 10) stehen in Zeichen, die {joinDe(topQ.map(q => QUALITY_SIMPLE[q].verb))}.</strong> {topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</p>
         </div>
       </div>
-      <p className="howto"><strong>So liest du das:</strong> Gezählt werden die zehn Planeten von Sonne bis Pluto. Gleichmäßig verteilt wären es etwa 2 bis 3 pro Element und 3 bis 4 pro Handlungsweise. Mehr heißt: Diese Energie ist {v.dative} vertraut. Weniger heißt: Hier gibt es etwas zu entdecken. Das Ganze zeigt eine Tendenz – in der Analyse zählen Sonne, Mond und Aszendent mehr.</p>
+      <details className="howto">
+        <summary><ChevronRight aria-hidden="true" />So liest {v.self ? "du" : "man"} das</summary>
+        <ul>
+          <li>Gezählt werden die zehn Planeten von Sonne bis Pluto. Jeder zählt gleich viel.</li>
+          <li>Gleichmäßig verteilt wären es etwa 2 bis 3 pro Element und 3 bis 4 pro Handlungsweise.</li>
+          <li><strong>Mehr</strong> heißt: Diese Energie ist {v.dative} vertraut. <strong>Weniger</strong> heißt: Hier gibt es etwas zu entdecken.</li>
+          <li>Das Ganze zeigt eine Tendenz. In der Analyse zählen Sonne, Mond und Aszendent mehr.</li>
+        </ul>
+      </details>
     </section>
   );
 }
@@ -270,29 +278,48 @@ const PARTS: { id: string; self: string; other: (n: string) => string; sub: stri
   { id: "I", self: "Reflexion", other: () => "Reflexion", sub: "Fragen zum Nachdenken" },
 ];
 
-export function Chapters({ perspective, name }: { perspective: Perspective; name: string | null }) {
+export function Chapters({ perspective, name, written = [] }: { perspective: Perspective; name: string | null; written?: string[] }) {
   const [sent, setSent] = useState<string | null>(null);
+  const done = new Set(written);
   const titleOf = (p: (typeof PARTS)[number]) => (perspective === "other" && name ? p.other(name) : p.self);
   const ask = async (p: (typeof PARTS)[number]) => {
     setSent(p.id);
-    await sendMessage(`Schreib bitte Teil ${p.id} · ${titleOf(p)}.`);
+    await sendMessage(done.has(p.id)
+      ? `Schreib bitte Teil ${p.id} · ${titleOf(p)} noch einmal.`
+      : `Schreib bitte Teil ${p.id} · ${titleOf(p)}.`);
   };
+  const open = PARTS.filter(p => !done.has(p.id));
   return (
     <section aria-labelledby="ch-h">
       <div className="section-head">
         <h2 id="ch-h">Deine Analyse · wähle ein Kapitel</h2>
         <span className="note">Enki schreibt es dann im Chat</span>
       </div>
-      <p className="lead">Du bestimmst die Reihenfolge. Jedes Kapitel ist eine eigene Antwort – beginne mit dem, was dich gerade am meisten interessiert.</p>
+      {done.size > 0 ? (
+        <p className="lead">
+          <strong>{done.size} von {PARTS.length} Kapiteln gelesen.</strong>{" "}
+          {open.length ? `Als Nächstes zum Beispiel: ${titleOf(open[0])}.` : "Du hast alle Kapitel gelesen – gern noch einmal vertiefen."}
+        </p>
+      ) : (
+        <p className="lead">Du bestimmst die Reihenfolge. Jedes Kapitel ist eine eigene Antwort – beginne mit dem, was dich gerade am meisten interessiert.</p>
+      )}
       <div className="chapters">
-        {PARTS.map(p => (
-          <button key={p.id} type="button" className="chapter" aria-pressed={sent === p.id} onClick={() => void ask(p)}>
-            <span className="letter" aria-hidden="true">{sent === p.id ? <Check size={16} /> : p.id}</span>
-            <span><span className="title">{titleOf(p)}</span><span className="sub">{p.sub}</span></span>
-          </button>
-        ))}
+        {PARTS.map(p => {
+          const isDone = done.has(p.id);
+          return (
+            <button key={p.id} type="button" className={`chapter${isDone ? " is-done" : ""}`} aria-pressed={sent === p.id}
+              onClick={() => void ask(p)} title={isDone ? "Bereits geschrieben – noch einmal lesen" : undefined}>
+              <span className={`letter${isDone ? " done" : ""}`} aria-hidden="true">{isDone || sent === p.id ? <Check size={18} /> : p.id}</span>
+              <span>
+                <span className="title">{titleOf(p)}</span>
+                <span className="sub">{isDone ? "gelesen · noch einmal?" : p.sub}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <p className="sr-only" aria-live="polite">{sent ? `Teil ${sent} wurde im Chat angefragt.` : ""}</p>
+      {done.size > 0 && <p className="sr-only">Bereits geschrieben: {[...done].join(", ")}.</p>}
     </section>
   );
 }

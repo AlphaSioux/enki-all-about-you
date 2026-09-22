@@ -45,6 +45,19 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(text.startswith("# ABLAUF JETZT"))
         self.assertIn("Schreibe jetzt KEINE Analyse", text)
 
+    async def test_chapter_menu_tracks_progress_per_session(self):
+        with scratch_dir():
+            async with create_connected_server_and_client_session(create_mcp(test_config())) as client:
+                await client.call_tool("get_chapter_guide", {"part": "B"})
+                menu = await client.call_tool("show_chapter_menu", {"just_written": "C", "name": "Referenz", "perspective": "self"})
+                data = menu.structuredContent
+                self.assertEqual(data["status"], "chapter_menu")
+                # Ohne Sitzungs-ID zählt nur, was das Modell meldet; mit ID kämen frühere Kapitel dazu.
+                self.assertIn("C", data["written"])
+                self.assertNotIn("C", data["remaining"])
+                self.assertEqual(len(data["written"]) + len(data["remaining"]), 9)
+                self.assertIn("Kapitelauswahl angezeigt", menu.content[0].text)
+
     async def test_tool_descriptions_follow_chapter_flow(self):
         with scratch_dir():
             async with create_connected_server_and_client_session(create_mcp(test_config())) as client:

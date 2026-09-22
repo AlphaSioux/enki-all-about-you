@@ -24,7 +24,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
                     async with streamable_http_client("http://localhost:8000/mcp/" + config.secret, http_client=http) as (read, write, _):
                         async with ClientSession(read, write) as client:
                             await client.initialize()
-                            self.assertEqual(len((await client.list_tools()).tools), 4)
+                            self.assertEqual(len((await client.list_tools()).tools), 5)
                             self.assertEqual((await client.call_tool("enki_open", {})).structuredContent, {"status": "empty"})
             initialize.assert_called_once()
 

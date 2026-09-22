@@ -56,7 +56,6 @@ strong { font-weight: 600; }
 .keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-1); }
 .explain { font-size: 14.5px; line-height: 1.5; color: var(--text); margin-bottom: var(--space-1); }
 .scale { font-size: 14px; color: var(--text-muted); margin: calc(var(--space-2) * -1) 0 var(--space-3); }
-.takeaway.soft { border-left-color: var(--border); background: transparent; border: 1px dashed var(--border); border-left: 3px solid var(--text-muted); }
 .chip { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--text);
   background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: inset 0 1px 0 rgba(255, 238, 200, 0.07), 0 1px 2px rgba(0, 0, 0, 0.25); }
 
@@ -89,9 +88,11 @@ strong { font-weight: 600; }
 .icon-btn svg { width: 16px; height: 16px; }
 
 /* ── Elemente und Handlungsweise ── */
-.balance { display: grid; gap: var(--space-6); grid-template-columns: 1fr; }
-@media (min-width: 640px) { .balance { grid-template-columns: 1fr 1fr; gap: var(--space-5); } }
-.balance h3 { margin-bottom: var(--space-3); }
+.balance { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@media (min-width: 640px) { .balance { grid-template-columns: 1fr 1fr; } }
+/* Abgegrenztes Feld in der Karte, damit die beiden Bereiche klar getrennt sind. */
+.panel { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--well-bg); border: 1px solid var(--border); box-shadow: var(--elev-well); display: grid; align-content: start; }
+.balance h3 { margin-bottom: var(--space-2); }
 .rows { display: grid; gap: var(--space-3); }
 .row { display: grid; grid-template-columns: 24px 1fr auto; align-items: start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px solid transparent; }
 .row.is-top { border-color: var(--hairline); background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised); }
@@ -101,8 +102,17 @@ strong { font-weight: 600; }
 .row .bar { height: 10px; border-radius: 999px; background: var(--well-bg); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--elev-well); }
 .row .fill { height: 100%; border-radius: inherit; transform-origin: left; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
 .row .count { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text-muted); white-space: nowrap; margin-top: 2px; }
-.takeaway { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--well-bg); border-left: 3px solid var(--accent); box-shadow: var(--elev-well); }
-.howto { margin-top: var(--space-5); font-size: 14px; color: var(--text-muted); }
+/* Kernaussage als eigene erhabene Kachel im Feld. */
+.takeaway { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised); }
+.takeaway strong { display: block; margin-bottom: 2px; }
+.howto { margin-top: var(--space-4); font-size: 14.5px; color: var(--text-muted); }
+.howto summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--space-2); min-height: 40px; font-weight: 600; color: var(--text); }
+.howto summary::-webkit-details-marker { display: none; }
+.howto summary svg { width: 16px; height: 16px; color: var(--accent); transition: transform var(--dur-base) var(--ease-out); }
+.howto[open] summary svg { transform: rotate(90deg); }
+.howto ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: grid; gap: 6px; }
+.takeaway.soft { border: 1px dashed var(--border); border-left: 3px solid var(--text-muted); background: var(--well-bg); box-shadow: var(--elev-well); }
 
 /* ── Kapitel ── */
 .chapters { display: grid; gap: var(--space-2); grid-template-columns: 1fr; }
@@ -119,6 +129,11 @@ strong { font-weight: 600; }
 .chapter .title { font-weight: 600; font-size: 15px; line-height: 1.3; display: block; }
 .chapter .sub { font-size: 13.5px; color: var(--text-muted); display: block; }
 .chapter[aria-pressed="true"] { border-color: var(--accent); background: var(--well-bg); box-shadow: var(--elev-pressed); transform: none; }
+/* Bereits geschriebene Kapitel: ruhiger, mit grünem Haken. */
+.chapter.is-done { background: var(--well-bg); box-shadow: var(--elev-well); border-color: var(--border); }
+.chapter.is-done .title { color: var(--text-muted); font-weight: 500; }
+.chapter.is-done:hover { border-color: var(--accent); }
+.chapter .letter.done { color: var(--success); border-color: var(--success); background: var(--success-soft); box-shadow: none; }
 .text-btn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent); font: 600 15px var(--font-text); cursor: pointer; }
 .text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .text-btn svg { width: 16px; height: 16px; }

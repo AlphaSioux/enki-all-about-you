@@ -1134,5 +1134,26 @@
    "status": "empty"
   },
   "_meta": {}
+ },
+ "menu": {
+  "structuredContent": {
+   "status": "chapter_menu",
+   "perspective": "self",
+   "name": "Martin",
+   "written": [
+    "B",
+    "C"
+   ],
+   "remaining": [
+    "A",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I"
+   ]
+  },
+  "_meta": {}
  }
 }

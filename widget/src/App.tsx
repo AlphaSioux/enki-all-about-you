@@ -29,6 +29,15 @@ export function App() {
       </main>
     );
   }
+  if (output?.status === "chapter_menu") {
+    return (
+      <main className="enki">
+        <section className="card rise">
+          <Chapters perspective={output.perspective} name={output.name} written={output.written} />
+        </section>
+      </main>
+    );
+  }
   if (output?.status === "needs_place_choice") {
     return <main className="enki"><Hero /><PlaceChoice candidates={output.candidates} /><Footer /></main>;
   }

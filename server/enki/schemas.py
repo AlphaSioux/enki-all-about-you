@@ -53,8 +53,18 @@ class ChartInput(Model):
         return self
 
 
+Part = Literal["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+
+
 class ChapterInput(Model):
-    part: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+    part: Part
+
+
+class MenuInput(Model):
+    just_written: Part | None = Field(default=None, description="Gerade fertig geschriebener Teil.")
+    written: list[Part] = Field(default_factory=list, max_length=9, description="Alle bisher geschriebenen Teile, falls bekannt.")
+    name: str | None = Field(default=None, max_length=200, description="Anzeigename wie im Horoskop.")
+    perspective: Literal["unknown", "self", "other"] = "unknown"
 
 
 class Place(Model):
@@ -127,3 +137,11 @@ class ChoiceOutput(Model):
 class ChapterOutput(Model):
     part: str
     guide: str
+
+
+class MenuOutput(Model):
+    status: Literal["chapter_menu"] = "chapter_menu"
+    perspective: Literal["unknown", "self", "other"]
+    name: str | None
+    written: list[Part]
+    remaining: list[Part]

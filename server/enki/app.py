@@ -21,16 +21,18 @@ from .engine import astro
 from .engine.runtime import initialize
 from .geo.search import PlaceIndex, normalize
 from .guidance.builder import chapter_guide, full_guide
-from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
-                      SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
+from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, MenuInput, OpenOutput,
+                      SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput, MenuOutput)
+from .session import PARTS, remember, written
 
 UI_URI = "ui://enki/app-v6.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
-          "calculate_chart": ChartInput, "get_chapter_guide": ChapterInput}
+          "calculate_chart": ChartInput, "get_chapter_guide": ChapterInput, "show_chapter_menu": MenuInput}
 OUTPUTS = {"enki_open": OpenOutput, "search_places": SearchOutput,
-           "calculate_chart": ChartOutput | ChoiceOutput, "get_chapter_guide": ChapterOutput}
+           "calculate_chart": ChartOutput | ChoiceOutput, "get_chapter_guide": ChapterOutput,
+           "show_chapter_menu": MenuOutput}
 
 
 def configure_logging(level):
@@ -48,13 +50,14 @@ def definitions():
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
         "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
         "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
+        "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen und den gerade geschriebenen Teil als just_written angeben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
         "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
     result = []
     for name, (title, description, invoking, invoked) in descriptions.items():
         meta = {"openai/toolInvocation/invoking": invoking, "openai/toolInvocation/invoked": invoked,
                 "securitySchemes": [{"type": "noauth"}]}
-        if name in {"enki_open", "calculate_chart"}:
+        if name in {"enki_open", "calculate_chart", "show_chapter_menu"}:
             meta.update({"ui": {"resourceUri": UI_URI}, "openai/outputTemplate": UI_URI})
         if name == "search_places":
             meta.update({"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": True})
@@ -161,6 +164,7 @@ def create_mcp(config):
         "Nach needs_place_choice den gewählten Kandidaten mit seiner place_id an calculate_chart übergeben. "
         "Nach der Berechnung keine Analyse schreiben, sondern kurz zur Kapitelwahl einladen. "
         "Wählt der Nutzer ein Kapitel, get_chapter_guide aufrufen und genau dieses Kapitel nach dem Leitfaden schreiben. "
+        "Direkt nach dem fertigen Kapiteltext show_chapter_menu mit just_written aufrufen, damit die Auswahl mit Fortschritt erscheint. "
         "Keine Berechnung oder fehlenden Daten erfinden."))
     index = PlaceIndex(config.geo_path)
     widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"
@@ -210,7 +214,20 @@ def create_mcp(config):
                 response = result(SearchOutput(candidates=candidates).model_dump(), message)
             elif name == "get_chapter_guide":
                 guide = chapter_guide(args.part)
-                response = result(ChapterOutput(part=args.part, guide=guide).model_dump(), guide)
+                # Fortschritt merken, damit die Kapitelauswahl ihn auch ohne Angabe des Modells kennt.
+                remember(supplied.get("openai/session"), [args.part])
+                response = result(ChapterOutput(part=args.part, guide=guide).model_dump(),
+                                  guide + "\n\nNach diesem Kapitel show_chapter_menu mit just_written="
+                                  + args.part + " aufrufen.")
+            elif name == "show_chapter_menu":
+                done = written(supplied.get("openai/session"),
+                               [*args.written, *([args.just_written] if args.just_written else [])])
+                remaining = [p for p in PARTS if p not in done]
+                response = result(MenuOutput(perspective=args.perspective, name=args.name,
+                                             written=done, remaining=remaining).model_dump(),
+                                  f"Kapitelauswahl angezeigt: {len(done)} von 9 geschrieben, offen: "
+                                  + (", ".join(remaining) if remaining else "keine")
+                                  + ". Warte auf die Wahl; keine Kapitelliste im Chat wiederholen.")
             else:
                 response = await calculate_chart(args, index)
             if not response.isError:

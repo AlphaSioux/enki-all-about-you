@@ -37,7 +37,16 @@ export interface ChartOutput {
 
 export interface ChoiceOutput { status: "needs_place_choice"; candidates: Place[]; perspective: Perspective }
 export interface EmptyOutput { status: "empty" }
-export type ToolOutput = ChartOutput | ChoiceOutput | EmptyOutput;
+
+export interface MenuOutput {
+  status: "chapter_menu";
+  perspective: Perspective;
+  name: string | null;
+  written: string[];
+  remaining: string[];
+}
+
+export type ToolOutput = ChartOutput | ChoiceOutput | EmptyOutput | MenuOutput;
 
 /** Vollständiges Rechenergebnis aus _meta.chart (nur Felder, die das Widget nutzt). */
 export interface FullChart {

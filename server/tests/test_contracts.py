@@ -27,7 +27,7 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_tool_contracts_and_resource(self):
         result = await self.client.list_tools()
         tools = {tool.name: tool for tool in result.tools}
-        self.assertEqual(set(tools), {"enki_open", "search_places", "calculate_chart", "get_chapter_guide"})
+        self.assertEqual(set(tools), {"enki_open", "search_places", "calculate_chart", "get_chapter_guide", "show_chapter_menu"})
         for tool in tools.values():
             self.assertTrue(tool.annotations.readOnlyHint)
             self.assertFalse(tool.annotations.openWorldHint)
@@ -37,7 +37,7 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
             jsonschema.Draft202012Validator.check_schema(tool.outputSchema)
             for key in ("openai/toolInvocation/invoking", "openai/toolInvocation/invoked"):
                 self.assertLessEqual(len(tool.meta[key]), 64)
-        for name in ("enki_open", "calculate_chart"):
+        for name in ("enki_open", "calculate_chart", "show_chapter_menu"):
             self.assertEqual(tools[name].meta["ui"]["resourceUri"], UI_URI)
             self.assertEqual(tools[name].meta["openai/outputTemplate"], UI_URI)
         self.assertTrue(tools["search_places"].meta["openai/widgetAccessible"])
