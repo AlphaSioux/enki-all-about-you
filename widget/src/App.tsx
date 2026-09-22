@@ -50,7 +50,10 @@ function ChartView({ chart, host }: { chart: ChartOutput; host: HostSnapshot }) 
       <Person chart={chart} />
       <BigThree chart={chart} />
       <Descendant chart={chart} />
-      <section className="card rise" aria-labelledby="wheel-h" style={{ animationDelay: "160ms" }}>
+      <section className="card rise" style={{ animationDelay: "160ms" }}>
+        <Chapters perspective={chart.perspective} name={chart.input.name} />
+      </section>
+      <section className="card rise" aria-labelledby="wheel-h" style={{ animationDelay: "200ms" }}>
         <div className="section-head">
           <h2 id="wheel-h">{chart.perspective === "self" ? "Dein Horoskop-Rad" : "Horoskop-Rad"}</h2>
           <WheelActions />
@@ -64,9 +67,6 @@ function ChartView({ chart, host }: { chart: ChartOutput; host: HostSnapshot }) 
         </p>
       </section>
       <Balance chart={chart} />
-      <section className="card rise" style={{ animationDelay: "240ms" }}>
-        <Chapters perspective={chart.perspective} name={chart.input.name} />
-      </section>
       <DataTable chart={chart} />
       <Footer chart={chart} />
     </main>

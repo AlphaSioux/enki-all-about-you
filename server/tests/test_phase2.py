@@ -41,6 +41,16 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
         text = response.content[0].text
         self.assertIn("P29 Trigon Q29", text)
         self.assertIn("Wiederhole die Datentabelle nicht im Chat", text)
+        # Kapitelweiser Ablauf: nach der Berechnung keine Analyse, erst nach Kapitelwahl.
+        self.assertTrue(text.startswith("# ABLAUF JETZT"))
+        self.assertIn("Schreibe jetzt KEINE Analyse", text)
+
+    async def test_tool_descriptions_follow_chapter_flow(self):
+        with scratch_dir():
+            async with create_connected_server_and_client_session(create_mcp(test_config())) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+        self.assertIn("KEINE Analyse", tools["calculate_chart"].description)
+        self.assertIn("sobald der Nutzer ein Kapitel wählt", tools["get_chapter_guide"].description)
 
     async def test_built_widget_is_served_when_present(self):
         with scratch_dir() as folder:

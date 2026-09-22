@@ -24,7 +24,7 @@ from .guidance.builder import chapter_guide, full_guide
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
                       SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
 
-UI_URI = "ui://enki/app-v3.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
+UI_URI = "ui://enki/app-v4.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
@@ -47,8 +47,8 @@ def definitions():
     descriptions = {
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
         "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
-        "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach nach dem gelieferten Enki-Leitfaden analysieren.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
-        "get_chapter_guide": ("Kapitel vertiefen", "Liefert den Enki-Leitfaden für Teil A bis I zur Vertiefung eines bereits berechneten Horoskops.", "Leitfaden wird geladen …", "Kapitel-Leitfaden ist bereit."),
+        "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
+        "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
     result = []
     for name, (title, description, invoking, invoked) in descriptions.items():
@@ -134,7 +134,12 @@ async def calculate_chart(args, index):
         # zugunsten enger Nebenpunkt-Aspekte und verzerrte so die Deutung.
         aspects=[{k: a[k] for k in ("a", "b", "aspect", "orb_deg")} for a in full["aspects"]],
         warnings=warnings).model_dump()
-    lines = ["# Berechnete Horoskopdaten (nur für dich als Modell)",
+    lines = ["# ABLAUF JETZT",
+             "Schreibe jetzt KEINE Analyse. Antworte in höchstens drei Sätzen: Vorgeschmack auf Sonne, Mond und Aszendent "
+             "in Worten und die Einladung, im Enki-Widget ein Kapitel (A–I) zu wählen. Erst wenn ein Kapitel gewählt wird, "
+             "get_chapter_guide aufrufen und genau dieses Kapitel schreiben.",
+             "",
+             "# Berechnete Horoskopdaten (nur für dich als Modell)",
              "Das Enki-Widget zeigt Banner, große Drei, Rad, Elemente und die vollständige Tabelle bereits an. "
              "Wiederhole die Datentabelle nicht im Chat; beginne Teil A mit der Kopfzeile und „Was sofort auffällt“.",
              "Tropisch · geozentrisch · Placidus · " + ("wahrer" if args.node_mode == "true" else "mittlerer")
@@ -154,7 +159,8 @@ def create_mcp(config):
         "Enki ist ein deutschsprachiger Mentor für astrologische Persönlichkeitsanalysen. "
         "Zuerst calculate_chart ausführen, bei Mehrdeutigkeit die Ortswahl klären. "
         "Nach needs_place_choice den gewählten Kandidaten mit seiner place_id an calculate_chart übergeben. "
-        "Dann anhand des vollständigen Leitfadens analysieren; Kapitel mit get_chapter_guide vertiefen. "
+        "Nach der Berechnung keine Analyse schreiben, sondern kurz zur Kapitelwahl einladen. "
+        "Wählt der Nutzer ein Kapitel, get_chapter_guide aufrufen und genau dieses Kapitel nach dem Leitfaden schreiben. "
         "Keine Berechnung oder fehlenden Daten erfinden."))
     index = PlaceIndex(config.geo_path)
     widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"

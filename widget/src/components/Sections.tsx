@@ -56,9 +56,12 @@ export function Person({ chart }: { chart: ChartOutput }) {
 }
 
 const ROLES = [
-  { key: "Sonne", label: "Sonne", role: "Wesenskern" },
-  { key: "Mond", label: "Mond", role: "Gefühlswelt" },
-  { key: "AC", label: "Aszendent", role: "Ausstrahlung" },
+  { key: "Sonne", label: "Sonne", role: "Wesenskern",
+    self: "Wer du im Innersten bist und was dich antreibt.", other: "Wer diese Person im Innersten ist und was sie antreibt." },
+  { key: "Mond", label: "Mond", role: "Gefühlswelt",
+    self: "Was du brauchst, um dich sicher und geborgen zu fühlen.", other: "Was diese Person braucht, um sich sicher und geborgen zu fühlen." },
+  { key: "AC", label: "Aszendent", role: "Ausstrahlung",
+    self: "Wie du auf andere wirkst und auf Neues zugehst.", other: "Wie diese Person auf andere wirkt und auf Neues zugeht." },
 ] as const;
 
 export function BigThree({ chart }: { chart: ChartOutput }) {
@@ -70,13 +73,14 @@ export function BigThree({ chart }: { chart: ChartOutput }) {
         <span className="note">Sonne · Mond · Aszendent</span>
       </div>
       <div className="three">
-        {ROLES.map(({ key, label, role }, i) => {
+        {ROLES.map(({ key, label, role, self, other }, i) => {
           const p = key === "AC" ? chart.axes.AC : chart.planets[key];
           if (!p) return null;
           const house = key === "AC" ? null : chart.planets[key].house;
           return (
             <article key={key} className="card trait rise" style={{ animationDelay: `${80 + i * 60}ms` }}>
               <span className="role"><span className="glyph" aria-hidden="true">{glyph(key)}</span>{label} · {role}</span>
+              <p className="explain">{v.self ? self : other}</p>
               <div className="sign">
                 <span className="glyph" aria-hidden="true">{SIGN_GLYPHS[signIndex(p.sign)]}</span>
                 <div>
@@ -103,17 +107,18 @@ export function Descendant({ chart }: { chart: ChartOutput }) {
   const ruler = RULERS[dc.sign];
   const rulerPos = ruler ? chart.planets[ruler] : undefined;
   const inSeventh = Object.entries(chart.planets).filter(([, p]) => p.house === 7).map(([n]) => n);
+  const [kw1, kw2] = SIGN_KEYWORDS[dc.sign] ?? [];
   const ask = async () => {
     setSent(true);
     await sendMessage(v.self
-      ? `Erkläre mir bitte meinen Deszendenten in ${dc.sign} genauer: Was zieht mich an anderen Menschen an, was suche ich in Partnern, und wie zeigt sich das in meinen Beziehungen?`
-      : `Erkläre mir bitte den Deszendenten in ${dc.sign} von ${chart.input.name ?? "dieser Person"} genauer: Was zieht diese Person an anderen an, was sucht sie in Partnern, und wie zeigt sich das in Beziehungen?`);
+      ? `Erkläre mir bitte meinen Deszendenten in ${dc.sign} genauer: Welche eigene Seite meines Innenlebens zeigt er, wie erkenne ich sie im Spiegel anderer Menschen, und wie kann ich sie selbst mehr leben?`
+      : `Erkläre mir bitte den Deszendenten in ${dc.sign} von ${chart.input.name ?? "dieser Person"} genauer: Welche Seite des Innenlebens zeigt er, wie wird sie im Spiegel anderer Menschen sichtbar, und wie kann diese Person sie selbst mehr leben?`);
   };
   return (
     <section className="card rise" aria-labelledby="dc-h" style={{ animationDelay: "120ms" }}>
       <div className="section-head">
         <h2 id="dc-h">{v.your("Deszendent")}</h2>
-        <span className="note">Begegnung · Partnerschaft</span>
+        <span className="note">Innenleben · Spiegel</span>
       </div>
       <div className="dc">
         <div className="dc-facts">
@@ -127,17 +132,17 @@ export function Descendant({ chart }: { chart: ChartOutput }) {
           <div className="keywords">{(SIGN_KEYWORDS[dc.sign] ?? []).map(k => <span className="chip" key={k}>{k}</span>)}</div>
           {ruler && rulerPos && (
             <div className="fact"><span className="label">Herrscher des Deszendenten</span>
-              <span className="value"><span className="glyph" aria-hidden="true">{glyph(ruler)}</span> {ruler} in {rulerPos.sign}, Haus {rulerPos.house}</span></div>
+              <span className="value"><span className="glyph" aria-hidden="true">{glyph(ruler)}</span> {ruler} in {rulerPos.sign}, Haus {rulerPos.house}</span>
+              <span className="muted small">Zeigt, in welchem Lebensbereich diese Seite angesprochen wird.</span></div>
           )}
           <div className="fact"><span className="label">Im 7. Haus</span>
-            <span className="value">{inSeventh.length ? inSeventh.join(", ") : "keine Planeten"}</span></div>
+            <span className="value">{inSeventh.length ? inSeventh.join(", ") : "keine Planeten"}</span>
+            <span className="muted small">{inSeventh.length ? "Diese Planeten färben die Seite zusätzlich." : "Kein Mangel – dann sprechen Zeichen und Herrscher."}</span></div>
         </div>
         <div className="dc-text">
-          <p>Der Deszendent liegt dem Aszendenten genau gegenüber. Der Aszendent zeigt, wie {v.subject} auf andere {v.self ? "wirkst" : "wirkt"}. Der Deszendent zeigt, <strong>was {v.subject} im Gegenüber {v.self ? "suchst" : "sucht"}</strong>: welche Menschen {v.self ? "dich" : "diese Person"} anziehen und welche Eigenschaften in Partnerschaften wichtig werden.</p>
-          <p className="hint">Oft sind es Qualitäten, die {v.subject} selbst noch weniger {v.self ? "lebst" : "lebt"}. Hier: {ac.sign} am Aszendenten, {dc.sign} am Deszendenten – {(SIGN_KEYWORDS[dc.sign] ?? []).slice(0, 2).join(" und ")} wirken im Gegenüber besonders anziehend.</p>
-          <p className="muted small">{inSeventh.length
-            ? `Planeten im 7. Haus färben Begegnungen zusätzlich: ${inSeventh.join(", ")}.`
-            : `Ohne Planeten im 7. Haus sprechen vor allem das Zeichen und sein Herrscher${ruler ? ` ${ruler}` : ""}.`}</p>
+          <p>Der Deszendent liegt dem Aszendenten genau gegenüber. Der Aszendent zeigt, wie {v.subject} nach außen {v.self ? "wirkst" : "wirkt"}. Der Deszendent zeigt <strong>eine Seite in {v.self ? "dir" : "dieser Person"}, die weniger gelebt wird</strong> – und die deshalb oft zuerst bei anderen Menschen auffällt.</p>
+          <p className="hint"><strong>Wichtig:</strong> Hier geht es nicht darum, einen Partner zu suchen, sondern um {v.self ? "dein" : "das eigene"} Innenleben. Was {v.self ? "dich" : "diese Person"} an anderen anzieht, begeistert oder auch stört, zeigt eine eigene Seite, die sich entfalten möchte.</p>
+          <p>{v.self ? "Bei dir" : "Hier"}: {ac.sign} am Aszendenten, {dc.sign} am Deszendenten. {kw1 && kw2 ? `${kw1} und ${kw2} stecken auch in ${v.self ? "dir" : "dieser Person"} – ${v.self ? "du entdeckst sie oft zuerst bei anderen" : "sie werden oft zuerst bei anderen sichtbar"}.` : ""}</p>
           <button type="button" className="text-btn" onClick={() => void ask()} disabled={sent}>
             {sent ? <Check aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
             {sent ? "Enki erklärt es im Chat" : "Deszendent genauer erklären"}
@@ -160,11 +165,25 @@ const QUALITY_MEANING: Record<(typeof QUALITIES)[number], [string, string]> = {
 };
 const joinDe = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`;
 
-/** „Antrieb und Begeisterung fallen dir ebenso leicht wie Gefühl und Intuition.“ */
-function strengths(top: Element[], dative: string) {
-  const phrases = top.map(e => ELEMENT_MEANING[e].split(", ").slice(0, 2).join(" und "));
-  if (phrases.length === 2) return `${phrases[0]} fallen ${dative} ebenso leicht wie ${phrases[1]}.`;
-  return `${joinDe(phrases)} fallen ${dative} leicht.`;
+// Einfache Sprache für die Kernaussagen.
+const ELEMENT_HAVE: Record<Element, string> = {
+  Feuer: "viel Antrieb und Begeisterung", Erde: "viel Bodenhaftung und Ausdauer",
+  Luft: "viel Neugier und Freude am Austausch", Wasser: "viel Gefühl und ein gutes Gespür für Stimmungen",
+};
+const ELEMENT_PRACTICE: Record<Element, string> = {
+  Feuer: "Mut und Tatkraft", Erde: "Geduld und Planung", Luft: "Abstand nehmen und darüber reden", Wasser: "Gefühle zulassen und zeigen",
+};
+const QUALITY_SIMPLE: Record<(typeof QUALITIES)[number], { verb: string; self: string; other: string }> = {
+  kardinal: { verb: "gern anfangen", self: "Du ergreifst gern die Initiative und bringst Dinge ins Rollen.", other: "Initiative ergreifen und Dinge ins Rollen bringen fällt hier leicht." },
+  fix: { verb: "gern dranbleiben", self: "Du ziehst Dinge durch und bleibst beständig.", other: "Dinge durchziehen und beständig bleiben fällt hier leicht." },
+  veränderlich: { verb: "sich gern anpassen", self: "Du bist flexibel und findest dich schnell in Neues ein.", other: "Flexibel bleiben und sich in Neues einfinden fällt hier leicht." },
+};
+
+/** „Du hast viel Antrieb und Begeisterung – und ebenso viel Gefühl …“ */
+function strengths(top: Element[], who: string, verb: string) {
+  const phrases = top.map(e => ELEMENT_HAVE[e]);
+  const list = phrases.length === 2 ? `${phrases[0]} – und ebenso ${phrases[1]}` : joinDe(phrases);
+  return `Das heißt: ${who} ${verb} ${list}.`;
 }
 
 export function Balance({ chart }: { chart: ChartOutput }) {
@@ -179,10 +198,11 @@ export function Balance({ chart }: { chart: ChartOutput }) {
   return (
     <section className="card rise" aria-labelledby="bal-h" style={{ animationDelay: "200ms" }}>
       <div className="section-head"><h2 id="bal-h">{v.self ? "Deine Energie-Balance" : "Energie-Balance"}</h2></div>
-      <p className="lead">Die zehn Planeten stehen in Zeichen mit unterschiedlicher Grundenergie. Wo viele stehen, schöpft {v.subject} aus dem Vollen.</p>
+      <p className="lead">Jedes Tierkreiszeichen gehört zu einem Element: Feuer, Erde, Luft oder Wasser. Hier {v.self ? "siehst du, wie sich deine" : "siehst du, wie sich die"} zehn Planeten darauf verteilen. Je mehr Planeten in einem Element stehen, desto stärker {v.self ? "prägt dich" : "prägt"} diese Energie.</p>
       <div className="balance">
         <div>
-          <h3>Elemente · woraus {v.subject} {v.self ? "schöpfst" : "schöpft"}</h3>
+          <h3>Elemente · {v.self ? "deine" : "die"} Grundenergie</h3>
+          <p className="scale">„3 von 10“ heißt: 3 {v.self ? "deiner" : "der"} 10 Planeten stehen in einem Zeichen dieses Elements.</p>
           <div className="rows" role="list">
             {ELEMENTS.map((e, i) => {
               const Icon = ELEMENT_ICON[e];
@@ -200,11 +220,14 @@ export function Balance({ chart }: { chart: ChartOutput }) {
               );
             })}
           </div>
-          <p className="takeaway"><strong>Am stärksten: {joinDe(topE)}.</strong> {strengths(topE, v.dative)}
-            {lowE.length > 0 && <> Weniger vertreten: {joinDe(lowE)} – eher ein Lernfeld als eine Schwäche.</>}</p>
+          <p className="takeaway"><strong>Die meisten Planeten stehen in {joinDe(topE)}.</strong> {v.self ? strengths(topE, "Du", "hast") : strengths(topE, chart.input.name ?? "Diese Person", "hat")}</p>
+          {lowE.length > 0 && (
+            <p className="takeaway soft"><strong>{joinDe(lowE)} {lowE.length > 1 ? "kommen" : "kommt"} seltener vor.</strong> Das ist keine Schwäche, sondern ein Bereich, den {v.subject} bewusst üben {v.self ? "kannst" : "kann"}: {lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie ")}.</p>
+          )}
         </div>
         <div>
-          <h3>Handlungsweise · wie {v.subject} {v.self ? "vorgehst" : "vorgeht"}</h3>
+          <h3>Handlungsweise · wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}</h3>
+          <p className="scale">Jedes Zeichen hat außerdem eine Art zu handeln: anfangen, dranbleiben oder anpassen.</p>
           <div className="rows" role="list">
             {QUALITIES.map(q => (
               <div className={`row${qualities[q] === maxQ ? " is-top" : ""}`} role="listitem" key={q}>
@@ -218,10 +241,10 @@ export function Balance({ chart }: { chart: ChartOutput }) {
               </div>
             ))}
           </div>
-          <p className="takeaway"><strong>Am meisten: {joinDe(topQ.map(q => QUALITY_MEANING[q][0]))}.</strong> {joinDe(topQ.map(q => QUALITY_MEANING[q][1].split(", ")[0]))} {topQ.length > 1 ? "liegen" : "liegt"} {v.dative} besonders.</p>
+          <p className="takeaway"><strong>Die meisten Planeten ({maxQ} von 10) stehen in Zeichen, die {joinDe(topQ.map(q => QUALITY_SIMPLE[q].verb))}.</strong> {topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</p>
         </div>
       </div>
-      <p className="howto">So liest du das: Gezählt werden die zehn Planeten von Sonne bis Pluto, jeder zählt gleich viel. Das ist ein Stimmungsbild, keine Messung – die Analyse im Chat gewichtet Sonne, Mond und Aszendent stärker.</p>
+      <p className="howto"><strong>So liest du das:</strong> Gezählt werden die zehn Planeten von Sonne bis Pluto. Gleichmäßig verteilt wären es etwa 2 bis 3 pro Element und 3 bis 4 pro Handlungsweise. Mehr heißt: Diese Energie ist {v.dative} vertraut. Weniger heißt: Hier gibt es etwas zu entdecken. Das Ganze zeigt eine Tendenz – in der Analyse zählen Sonne, Mond und Aszendent mehr.</p>
     </section>
   );
 }
@@ -251,14 +274,15 @@ export function Chapters({ perspective, name }: { perspective: Perspective; name
   const titleOf = (p: (typeof PARTS)[number]) => (perspective === "other" && name ? p.other(name) : p.self);
   const ask = async (p: (typeof PARTS)[number]) => {
     setSent(p.id);
-    await sendMessage(`Vertiefe bitte Teil ${p.id} · ${titleOf(p)}.`);
+    await sendMessage(`Schreib bitte Teil ${p.id} · ${titleOf(p)}.`);
   };
   return (
     <section aria-labelledby="ch-h">
       <div className="section-head">
-        <h2 id="ch-h">Kapitel vertiefen</h2>
-        <span className="note">Ein Klick – Enki schreibt im Chat weiter</span>
+        <h2 id="ch-h">Deine Analyse · wähle ein Kapitel</h2>
+        <span className="note">Enki schreibt es dann im Chat</span>
       </div>
+      <p className="lead">Du bestimmst die Reihenfolge. Jedes Kapitel ist eine eigene Antwort – beginne mit dem, was dich gerade am meisten interessiert.</p>
       <div className="chapters">
         {PARTS.map(p => (
           <button key={p.id} type="button" className="chapter" aria-pressed={sent === p.id} onClick={() => void ask(p)}>

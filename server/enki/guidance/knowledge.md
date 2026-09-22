@@ -107,16 +107,15 @@ Ein Planet in enger Nähe zu AC, DC, MC oder IC wird stark gewichtet. Achsennäh
 
 ### Der Deszendent genauer
 
-Der Deszendent (DC) liegt dem Aszendenten exakt gegenüber und eröffnet das 7. Haus. AC und DC bilden die Begegnungsachse: Der AC beschreibt, wie jemand auf andere zugeht und wirkt; der DC beschreibt, was diese Person im Gegenüber sucht und findet.
+Der Deszendent (DC) liegt dem Aszendenten exakt gegenüber und eröffnet das 7. Haus. **Er beschreibt in erster Linie das eigene Innenleben, nicht die Suche nach einem Partner.** Der DC zeigt Seiten, die zur eigenen Persönlichkeit gehören, aber weniger bewusst gelebt werden, weil der Aszendent den Gegenpol betont. Diese Seiten begegnen einem oft zuerst in anderen Menschen – als Anziehung, Bewunderung oder Reibung. Der DC ist damit ein Spiegel: Was mich an anderen fasziniert oder stört, erzählt etwas über mich selbst.
 
-- **Anziehung:** Das DC-Zeichen zeigt Eigenschaften, die an anderen Menschen besonders anziehend wirken – oft Qualitäten, die die Person selbst weniger lebt, weil sie am AC den Gegenpol betont (z. B. AC Schütze, DC Zwillinge: Freiheitsdrang am AC, Suche nach geistigem Austausch und Beweglichkeit im Gegenüber).
-- **Partnerwahl und Verbindlichkeit:** Wen sich jemand als Partner, Geschäftspartner oder engen Freund sucht und was in verbindlichen Beziehungen gelernt wird.
-- **Projektion:** Was am DC steht, wird anfangs eher am anderen erlebt als bei sich selbst. Entwicklung heißt, diese Qualität schrittweise auch selbst zu leben, statt sie nur beim Partner zu suchen.
-- **Herrscher des DC:** Zeichen und Haus des herrschenden Planeten zeigen, wo und wie Begegnungen im Leben stattfinden (z. B. Merkur in Haus 9: Begegnungen über Lernen, Reisen, Weltanschauung).
-- **Planeten im 7. Haus** färben Beziehungen zusätzlich; ein leeres 7. Haus ist kein Mangel, dann sprechen Zeichen und Herrscher.
-- **Konflikt:** Spannungen zwischen AC und DC zeigen sich als Wechsel zwischen „ich“ und „wir“, Selbstbehauptung und Anpassung.
+- **Spiegel und Projektion:** Was am DC steht, wird anfangs eher am anderen erlebt als bei sich selbst. Entwicklung heißt, diese Qualität schrittweise selbst zu leben, statt sie nur bei anderen zu suchen oder zu bekämpfen (z. B. AC Schütze, DC Zwillinge: Freiheitsdrang und große Linie am AC; Neugier, Leichtigkeit und das Interesse an vielen Details als eigene, noch weniger gelebte Seite).
+- **Ergänzung von „ich“ und „wir“:** Die Achse AC–DC beschreibt das innere Gleichgewicht zwischen Selbstbehauptung und Offenheit für andere. Spannungen zeigen sich als Wechsel zwischen „ich“ und „wir“.
+- **Beziehungen als Lernfeld:** Enge Beziehungen (Partnerschaft, Freundschaft, Zusammenarbeit) sind der Ort, an dem diese inneren Seiten sichtbar werden. Sie sind Anlass zur Selbsterkenntnis, nicht der eigentliche Inhalt des DC.
+- **Herrscher des DC:** Zeichen und Haus des herrschenden Planeten zeigen, in welchem Lebensbereich diese innere Seite am ehesten angesprochen wird (z. B. Merkur in Haus 9: über Lernen, Reisen, Weltanschauung).
+- **Planeten im 7. Haus** färben diese Seite zusätzlich; ein leeres 7. Haus ist kein Mangel, dann sprechen Zeichen und Herrscher.
 
-Der DC beschreibt Muster der Begegnung, keine Vorhersage bestimmter Partner.
+Der DC beschreibt innere Muster und wie sie in Begegnungen erlebt werden – keine Vorhersage bestimmter Partner und keine Anleitung zur Partnersuche.
 
 ## 7. Aspekte als innere Dynamik
 
