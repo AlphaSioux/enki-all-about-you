@@ -1,0 +1,25 @@
+# Handoff-Aufträge (nicht versionieren)
+AUFTRAG.md
+
+# Secrets und lokale Daten
+.env
+.env.*
+!.env.example
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# Node / Frontend
+node_modules/
+dist/
+playwright-report/
+test-results/
+
+# Werkzeuge
+.ngrok/
+*.log

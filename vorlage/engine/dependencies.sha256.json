@@ -1,0 +1,10 @@
+{
+  "seph/seas_18.se1": "0afe3f94769b6718082411c2c4fb06bf9d1aaa6c0bc1bad8f8b8725421ef8748",
+  "seph/sefstars.txt": "a6bca50429497dde29b7ba04a63de3839e31f8b360ca939f51e18cb6a7ff2f78",
+  "seph/semo_18.se1": "ecfa54dbf5bc0b5a9bc3e04ed28629a821e98625eacae38f4070593bba0e2980",
+  "seph/sepl_18.se1": "0b7e416e3c1be9e6a0dd1d711dae7f7685793a0e7df13f76363a493dc27b6ea1",
+  "wheels/pyswisseph-2.10.3.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "e00d7e08aeafe00938603bc118874b6ca7871c5aaa55aafca8fa2c6d76aff812",
+  "wheels/pyswisseph-2.10.3.2-cp312-cp312-linux_x86_64.whl": "a425cd73ad2ee2240c9ce584aa6c772a9c7a5795d01ba9649fb3b5017ad5dbf4",
+  "wheels/pyswisseph-2.10.3.2-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "e00f421cb5f6384fb3511218ed60a04e860612851f0d0886e387c8d92f8fa166",
+  "wheels/pyswisseph-2.10.3.2-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "faae62d4dee5aaf2eeec577fb4cf0ba82a280f8c42c8d099e1f3c6382a9fb448"
+}
