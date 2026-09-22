@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Compass, Info, MessageCircle, Orbit, Play, RotateCcw, SkipForward, Sparkles, Stars, X } from "lucide-react";
 import type { ChartOutput, Theme } from "../types";
-import { connect, sendMessage, type HostSnapshot } from "../bridge";
+import { connect, requestFullscreen, sendMessage, type HostSnapshot } from "../bridge";
 import { SIGN_KEYWORDS, formatDate, glyph } from "../astro";
 import { createSky, type Pick } from "./scene";
 
@@ -48,6 +48,9 @@ export function SkyApp() {
     });
     return () => { cancelled = true; sky?.dispose(); skyRef.current = null; };
   }, [chart, full, reduced]);
+
+  // Eine 3D-Szene braucht Platz: einmalig Vollbild anfragen (der Host darf ablehnen).
+  useEffect(() => { void requestFullscreen(); }, []);
 
   useEffect(() => { skyRef.current?.setConstellations(showConstellations); }, [showConstellations]);
   useEffect(() => { skyRef.current?.setHorizon(showHorizon); }, [showHorizon]);
