@@ -147,6 +147,17 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2);
 .primary:hover { filter: brightness(1.06); }
 .primary:active { transform: scale(0.98); }
 .primary svg { width: 18px; height: 18px; }
+
+/* Einladender Knopf: goldener Schein und langsamer Lichtschimmer. */
+.invite { position: relative; overflow: hidden; justify-self: start; margin-top: var(--space-2); padding: 0 var(--space-5);
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent)); box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px rgba(220, 183, 114, 0.35);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), filter var(--dur-fast); }
+.invite::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%); animation: shimmer 4.5s var(--ease-out) 1.2s infinite; pointer-events: none; }
+.invite:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--accent), 0 12px 30px rgba(220, 183, 114, 0.45); }
+.invite:disabled { background: var(--surface-2); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); cursor: default; opacity: 1; }
+.invite:disabled::after { display: none; }
+@keyframes shimmer { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 .error { color: var(--aspect-tense); font-size: 14px; }
 
 .choices { display: grid; gap: var(--space-2); }

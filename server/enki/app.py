@@ -24,7 +24,7 @@ from .guidance.builder import chapter_guide, full_guide
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
                       SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
 
-UI_URI = "ui://enki/app-v4.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
+UI_URI = "ui://enki/app-v5.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,

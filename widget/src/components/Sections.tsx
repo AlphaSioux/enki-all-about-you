@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, MessageCircle, Mountain, Wind } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Sparkles, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
 import type { ChartOutput, Perspective } from "../types";
 import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
@@ -143,9 +143,10 @@ export function Descendant({ chart }: { chart: ChartOutput }) {
           <p>Der Deszendent liegt dem Aszendenten genau gegenüber. Der Aszendent zeigt, wie {v.subject} nach außen {v.self ? "wirkst" : "wirkt"}. Der Deszendent zeigt <strong>eine Seite in {v.self ? "dir" : "dieser Person"}, die weniger gelebt wird</strong> – und die deshalb oft zuerst bei anderen Menschen auffällt.</p>
           <p className="hint"><strong>Wichtig:</strong> Hier geht es nicht darum, einen Partner zu suchen, sondern um {v.self ? "dein" : "das eigene"} Innenleben. Was {v.self ? "dich" : "diese Person"} an anderen anzieht, begeistert oder auch stört, zeigt eine eigene Seite, die sich entfalten möchte.</p>
           <p>{v.self ? "Bei dir" : "Hier"}: {ac.sign} am Aszendenten, {dc.sign} am Deszendenten. {kw1 && kw2 ? `${kw1} und ${kw2} stecken auch in ${v.self ? "dir" : "dieser Person"} – ${v.self ? "du entdeckst sie oft zuerst bei anderen" : "sie werden oft zuerst bei anderen sichtbar"}.` : ""}</p>
-          <button type="button" className="text-btn" onClick={() => void ask()} disabled={sent}>
-            {sent ? <Check aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
+          <button type="button" className="primary invite" onClick={() => void ask()} disabled={sent}>
+            {sent ? <Check aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
             {sent ? "Enki erklärt es im Chat" : "Deszendent genauer erklären"}
+            {!sent && <ArrowRight aria-hidden="true" />}
           </button>
         </div>
       </div>
