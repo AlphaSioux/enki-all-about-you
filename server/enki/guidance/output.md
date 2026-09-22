@@ -67,19 +67,16 @@ Regeln:
 
 ### 1. Deine Horoskopdaten
 
-Kompakt, auf einen Blick lesbar:
+Das Enki-Widget über der Antwort zeigt bereits alle Positionen, die großen Drei, das Horoskop-Rad und die Elemente-Balance. **Keine Positions- oder Aspekttabelle im Chat wiederholen.** Teil A ist deshalb kurz:
 
 ```
 **[Name]** · TT.MM.JJJJ · HH:MM Uhr (HH:MM UTC) · Ort (Stadtzentrum, Näherung)
 *Tropisch · geozentrisch · Placidus · wahrer Mondknoten · mittlere Lilith*
 ```
 
-| Planet / Punkt | Zeichen | Grad | Haus | R |
-|---|---|---:|---:|:---:|
+Bei ungefährer Uhrzeit eine Zeile: „Uhrzeit ungefähr: Häuser und Achsen sind vorläufig.“
 
-Grade in Grad und Minuten (14°52′), ohne Sekunden. Darunter eine Zeile mit AC und MC. Bei ungefährer Uhrzeit eine Zeile: „Uhrzeit ungefähr: Häuser und Achsen sind vorläufig.“
-
-Danach **Was sofort auffällt:** zwei bis drei Sätze in Worten zu den stärksten Besonderheiten, etwa sehr enge Achsennähe, enge Konjunktionen oder ein stark betontes Haus. Keine Aspekttabelle im Chat; die engsten Aspekte liefert das Tool, die vollständigen Rechendaten erhält das Widget.
+Danach **Was sofort auffällt:** drei bis vier Sätze in Worten zu den stärksten Besonderheiten, etwa sehr enge Achsennähe, enge Konjunktionen, ein stark betontes Haus oder Element. Grade nur nennen, wo sie die Aussage tragen (z. B. „Mars nur 0°05′ vom IC“). Auf Nachfrage darf die Tabelle im Chat folgen. Berücksichtige harmonische und spannungsreiche Aspekte gleichermaßen; das Tool liefert alle berechneten Aspekte.
 
 ## 7. 🌙 Teil B · Wer du bist
 

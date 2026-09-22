@@ -9,3 +9,5 @@ data
 **/.pytest_cache
 **/*.pyc
 AUFTRAG.md
+**/node_modules
+widget/dist

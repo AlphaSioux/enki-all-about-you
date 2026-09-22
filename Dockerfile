@@ -1,4 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Stufe 1: Widget als eine HTML-Datei bauen (Schriften und Banner eingebettet).
+FROM node:22-slim AS widget
+WORKDIR /widget
+COPY widget/package.json widget/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY widget/ ./
+RUN node build.mjs
+
+# Stufe 2: MCP-Server
 FROM python:3.13-slim-trixie
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -18,6 +27,7 @@ COPY scripts/ /app/scripts/
 COPY LICENSE /app/LICENSE
 COPY vorlage/quellen/ /app/licenses/
 RUN python -m enki.geo.build_index /app/geo
+COPY --from=widget /widget/dist/enki-widget.html /app/widget/enki-widget.html
 RUN useradd --uid 10001 --create-home enki
 USER enki
 EXPOSE 8000

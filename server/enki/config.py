@@ -13,6 +13,7 @@ class Config:
     manifest_path: Path
     geo_path: Path
     log_level: str = "info"
+    widget_path: Path = Path("/app/widget/enki-widget.html")
 
     @classmethod
     def from_env(cls):
@@ -24,4 +25,5 @@ class Config:
             raise RuntimeError("LOG_LEVEL muss debug, info, warning, error oder critical sein.")
         return cls(secret, Path(os.environ.get("ENKI_EPHE_PATH", "/app/ephe")),
                    Path(os.environ.get("ENKI_EPHE_MANIFEST", "/app/dependencies.sha256.json")),
-                   Path(os.environ.get("ENKI_GEO_PATH", "/app/geo/places.sqlite")), level)
+                   Path(os.environ.get("ENKI_GEO_PATH", "/app/geo/places.sqlite")), level,
+                   Path(os.environ.get("ENKI_WIDGET_PATH", "/app/widget/enki-widget.html")))

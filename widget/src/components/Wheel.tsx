@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Horoskop-Rad: AC links, Tierkreis gegen den Uhrzeigersinn, Aspekte im Inneren.
+import type { Aspect } from "../types";
+import { MAIN_PLANETS, SIGNS, SIGN_GLYPHS, glyph, type WheelData } from "../astro";
+
+const C = 200;
+const R = { outer: 192, sign: 162, planet: 140, tick: 158, houseNum: 97, aspect: 84 };
+const ON_WHEEL = ["Sonne", "Mond", "Merkur", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptun", "Pluto", "Mondknoten", "Chiron", "Lilith"];
+
+const ASPECT_STYLE: Record<string, { color: string; dash?: string }> = {
+  Trigon: { color: "var(--aspect-harmonic)" },
+  Sextil: { color: "var(--aspect-harmonic)", dash: "5 3" },
+  Quadrat: { color: "var(--aspect-tense)" },
+  Opposition: { color: "var(--aspect-tense)", dash: "5 3" },
+  Quinkunx: { color: "var(--aspect-neutral)", dash: "1.5 3" },
+};
+
+const norm = (a: number) => ((a % 360) + 360) % 360;
+
+export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspect[]; label: string }) {
+  const angle = (lon: number) => (180 + lon - data.ac) * Math.PI / 180;
+  const pt = (lon: number, r: number) => [C + r * Math.cos(angle(lon)), C - r * Math.sin(angle(lon))] as const;
+  const f = (n: number) => n.toFixed(2);
+
+  const sector = (i: number) => {
+    const [a1, b1] = pt(i * 30, R.outer), [a2, b2] = pt(i * 30 + 30, R.outer);
+    const [c1, d1] = pt(i * 30 + 30, R.sign), [c2, d2] = pt(i * 30, R.sign);
+    // Gegen den Uhrzeigersinn auf dem Bildschirm = sweep-flag 0.
+    return `M${f(a1)} ${f(b1)} A${R.outer} ${R.outer} 0 0 0 ${f(a2)} ${f(b2)} L${f(c1)} ${f(d1)} A${R.sign} ${R.sign} 0 0 1 ${f(c2)} ${f(d2)}Z`;
+  };
+
+  const bodies = data.bodies.filter(b => ON_WHEEL.includes(b.name)).sort((a, b) => norm(a.lon - data.ac) - norm(b.lon - data.ac));
+  const placed = spread(bodies.map(b => norm(b.lon - data.ac)), 8.5).map(a => norm(a + data.ac));
+  const position: Record<string, number> = Object.fromEntries(data.bodies.map(b => [b.name, b.lon]));
+  position.AC = data.ac;
+  position.MC = data.mc;
+
+  // Linien nur zwischen Hauptplaneten und AC/MC, wie im klassischen Radix; Nebenpunkte stehen in der Tabelle.
+  const lineable = new Set([...MAIN_PLANETS, "AC", "MC"]);
+  const lines = aspects.filter(a => ASPECT_STYLE[a.aspect] && lineable.has(a.a) && lineable.has(a.b)
+    && position[a.a] !== undefined && position[a.b] !== undefined);
+  const axes = [
+    { lon: data.ac, label: "AC" }, { lon: data.ac + 180, label: "DC" },
+    { lon: data.mc, label: "MC" }, { lon: data.mc + 180, label: "IC" },
+  ];
+
+  return (
+    <svg className="wheel" viewBox="-24 -24 448 448" role="img" aria-labelledby="wheel-title wheel-desc">
+      <title id="wheel-title">Horoskop-Rad</title>
+      <desc id="wheel-desc">{label}</desc>
+      <g className="zodiac">
+        <circle cx={C} cy={C} r={R.outer} fill="none" stroke="var(--wheel-line)" strokeWidth="1.2" />
+        {SIGNS.map((s, i) => (
+          <g key={s}>
+            <path d={sector(i)} fill={i % 2 ? "var(--wheel-sector-b)" : "var(--wheel-sector-a)"} stroke="var(--wheel-soft)" strokeWidth="1" />
+            <text {...xy(pt(i * 30 + 15, (R.outer + R.sign) / 2))} fontSize="17" fill="var(--accent)" textAnchor="middle" dominantBaseline="central">{SIGN_GLYPHS[i]}</text>
+          </g>
+        ))}
+        <circle cx={C} cy={C} r={R.sign} fill="none" stroke="var(--wheel-line)" strokeWidth="1" />
+        {Array.from({ length: 72 }, (_, k) => {
+          const lon = k * 5, len = k % 2 ? 3 : 6;
+          const [x1, y1] = pt(lon, R.sign), [x2, y2] = pt(lon, R.sign - len);
+          return <line key={k} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke="var(--wheel-line)" strokeWidth="0.8" />;
+        })}
+      </g>
+
+      <g className="houses">
+        <circle cx={C} cy={C} r={R.aspect} fill="none" stroke="var(--wheel-soft)" strokeWidth="1" />
+        {data.cusps.map((lon, i) => {
+          const [x1, y1] = pt(lon, R.aspect), [x2, y2] = pt(lon, R.sign);
+          const next = data.cusps[(i + 1) % 12];
+          const mid = lon + norm(next - lon) / 2;
+          return (
+            <g key={i}>
+              <line x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke="var(--wheel-soft)" strokeWidth="1" />
+              <text className="house-num" {...xy(pt(mid, R.houseNum))} fontSize="10" textAnchor="middle" dominantBaseline="central">{i + 1}</text>
+            </g>
+          );
+        })}
+        {axes.map(({ lon, label }) => {
+          const [x1, y1] = pt(lon, R.aspect), [x2, y2] = pt(lon, R.outer + 6), [lx, ly] = pt(lon, R.outer + 16);
+          return (
+            <g key={label}>
+              <line x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke="var(--accent)" strokeWidth={label === "AC" || label === "MC" ? 1.8 : 1} />
+              <text className="label" x={f(lx)} y={f(ly)} fontSize="11" fill="var(--accent)" textAnchor="middle" dominantBaseline="central">{label}</text>
+            </g>
+          );
+        })}
+      </g>
+
+      <g className="aspects">
+        {lines.map((a, i) => {
+          const [x1, y1] = pt(position[a.a], R.aspect), [x2, y2] = pt(position[a.b], R.aspect);
+          const style = ASPECT_STYLE[a.aspect];
+          const width = Math.max(0.7, Math.min(1.8, 1.9 - a.orb_deg * 0.2));
+          return <line key={i} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={style.color} strokeWidth={width} strokeDasharray={style.dash} strokeLinecap="round" opacity="0.85" />;
+        })}
+      </g>
+
+      <g className="planets">
+        {bodies.map((b, i) => {
+          const [tx1, ty1] = pt(b.lon, R.sign), [tx2, ty2] = pt(b.lon, R.tick - 4);
+          const [gx, gy] = pt(placed[i], R.planet);
+          const minor = !MAIN_PLANETS.includes(b.name);
+          return (
+            <g key={b.name} className="planet" style={{ animationDelay: `${300 + i * 45}ms` }}>
+              <line x1={f(tx1)} y1={f(ty1)} x2={f(tx2)} y2={f(ty2)} stroke="var(--accent)" strokeWidth="1.4" />
+              <circle cx={f(gx)} cy={f(gy)} r={minor ? 9 : 11} fill="var(--surface)" stroke="var(--wheel-soft)" strokeWidth="1" />
+              <text x={f(gx)} y={f(gy)} fontSize={minor ? 12 : 15} fill={minor ? "var(--text-muted)" : "var(--text)"} textAnchor="middle" dominantBaseline="central">{glyph(b.name)}</text>
+              {b.retrograde && <text className="label" x={f(gx + 10)} y={f(gy - 8)} fontSize="8" fill="var(--aspect-tense)">R</text>}
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+function xy([x, y]: readonly [number, number]) { return { x: x.toFixed(2), y: y.toFixed(2) }; }
+
+/** Schiebt zu dicht stehende Symbole auseinander (Mindestabstand in Grad), Reihenfolge bleibt erhalten. */
+function spread(angles: number[], min: number): number[] {
+  const out = [...angles];
+  for (let round = 0; round < 60; round++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++) {
+      const j = (i + 1) % out.length;
+      if (out.length < 2) break;
+      const gap = j === 0 ? out[0] + 360 - out[i] : out[j] - out[i];
+      if (gap < min) {
+        const push = (min - gap) / 2;
+        out[i] -= push;
+        out[j] += push;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return out;
+}
+
+export function WheelLegend() {
+  const item = (label: string, color: string, dash?: string) => (
+    <span><svg viewBox="0 0 22 8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke={color} strokeWidth="2" strokeDasharray={dash} strokeLinecap="round" /></svg>{label}</span>
+  );
+  return (
+    <div className="legend" aria-label="Legende der Aspektlinien">
+      {item("Trigon", "var(--aspect-harmonic)")}
+      {item("Sextil", "var(--aspect-harmonic)", "5 3")}
+      {item("Quadrat", "var(--aspect-tense)")}
+      {item("Opposition", "var(--aspect-tense)", "5 3")}
+      {item("Quinkunx", "var(--aspect-neutral)", "1.5 3")}
+    </div>
+  );
+}

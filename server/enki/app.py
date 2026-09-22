@@ -19,12 +19,12 @@ from starlette.routing import Route
 from .config import Config
 from .engine import astro
 from .engine.runtime import initialize
-from .geo.search import PlaceIndex
+from .geo.search import PlaceIndex, normalize
 from .guidance.builder import chapter_guide, full_guide
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
                       SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
 
-UI_URI = "ui://enki/app-v1.html"
+UI_URI = "ui://enki/app-v2.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
@@ -111,7 +111,12 @@ async def calculate_chart(args, index):
             return error("Unbekannte GeoNames-ID. Bitte den Ort erneut suchen und eine gültige place_id auswählen.")
     if selected is not None:
         payload.update({key: selected[key] for key in ("lat", "lon", "timezone")})
-        place_label = f"{selected['name']}, {selected['region']}, {selected['country_name']} ({selected['country_code']})"
+        name = selected["name"]
+        if args.place_query is not None and normalize(args.place_query) != normalize(name):
+            # Exakter Treffer über einen Alternativnamen (z. B. „Wien“ statt „Vienna“): Schreibweise der Eingabe zeigen.
+            typed = " ".join(args.place_query.split())
+            name = typed[:1].upper() + typed[1:]
+        place_label = f"{name}, {selected['region']}, {selected['country_name']} ({selected['country_code']})"
         assumption = "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort."
     full = await asyncio.to_thread(astro.calculate, payload)
     warnings = list(full["warnings"])
@@ -125,15 +130,22 @@ async def calculate_chart(args, index):
         "utc": full["utc"], "assumption": assumption, "discarded_alternatives": alternatives},
         perspective=args.perspective, planets=planets, axes=axes,
         cusps=[position(c) for c in full["cusps"]],
-        aspects=[{k: a[k] for k in ("a", "b", "aspect", "orb_deg")} for a in full["aspects"][:20]],
+        # Alle Aspekte: Eine Auswahl nur der engsten verdrängte harmonische Aspekte der Hauptplaneten
+        # zugunsten enger Nebenpunkt-Aspekte und verzerrte so die Deutung.
+        aspects=[{k: a[k] for k in ("a", "b", "aspect", "orb_deg")} for a in full["aspects"]],
         warnings=warnings).model_dump()
-    lines = ["# Berechnete Horoskopdaten", "Tropisch · geozentrisch · Placidus · "
-             + ("wahrer" if args.node_mode == "true" else "mittlerer") + " Mondknoten · mittlere Lilith",
+    lines = ["# Berechnete Horoskopdaten (nur für dich als Modell)",
+             "Das Enki-Widget zeigt Banner, große Drei, Rad, Elemente und die vollständige Tabelle bereits an. "
+             "Wiederhole die Datentabelle nicht im Chat; beginne Teil A mit der Kopfzeile und „Was sofort auffällt“.",
+             "Tropisch · geozentrisch · Placidus · " + ("wahrer" if args.node_mode == "true" else "mittlerer")
+             + " Mondknoten · mittlere Lilith",
              "| Faktor | Zeichen | Grad | Haus | Rückläufig |", "|---|---|---|---|---|"]
     lines += [f"| {n} | {p['sign']} | {p['display']} | {p['house']} | {'Ja' if p['retrograde'] else 'Nein'} |"
               for n, p in planets.items()]
     lines += [f"{n}: {p['display']} {p['sign']}" for n, p in axes.items()]
-    lines += warnings
+    lines += ["", "## Aspekte (alle, nach Orb sortiert)"]
+    lines += [f"- {a['a']} {a['aspect']} {a['b']} (Orb {a['orb_deg']:.2f}°)" for a in full["aspects"]]
+    lines += [""] + warnings
     return result(compact, "\n".join(lines) + "\n\n" + full_guide(args.perspective), chart=full)
 
 
@@ -145,6 +157,10 @@ def create_mcp(config):
         "Dann anhand des vollständigen Leitfadens analysieren; Kapitel mit get_chapter_guide vertiefen. "
         "Keine Berechnung oder fehlenden Daten erfinden."))
     index = PlaceIndex(config.geo_path)
+    widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"
+    if widget_file != config.widget_path:
+        logging.getLogger("enki.subject").warning("Gebautes Widget fehlt – Platzhalter wird ausgeliefert.")
+    widget_html = widget_file.read_text("utf-8")
 
     @server.list_tools()
     async def list_tools():
@@ -152,16 +168,19 @@ def create_mcp(config):
 
     @server.list_resources()
     async def list_resources():
-        return [types.Resource(uri=UI_URI, name="Enki-Datenkarte", description="Vorläufige Horoskopdaten als Tabelle.", mimeType=UI_MIME)]
+        return [types.Resource(uri=UI_URI, name="Enki – All about You",
+            description="Geburtshoroskop mit großen Drei, Horoskop-Rad, Elemente-Balance und Kapitel-Navigation.", mimeType=UI_MIME)]
 
     @server.read_resource()
     async def read_resource(uri):
         if str(uri) != UI_URI:
             raise ValueError("Unbekannte UI-Ressource.")
-        return [ReadResourceContents(content=(Path(__file__).parent / "widget/placeholder.html").read_text("utf-8"),
+        # Schriften und Banner sind eingebettet: keine externen Domains nötig.
+        return [ReadResourceContents(content=widget_html,
             mime_type=UI_MIME, meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
             "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
-            "openai/widgetDescription": "Zeigt berechnete Enki-Horoskopdaten."})]
+            "openai/widgetDescription": "Zeigt das berechnete Geburtshoroskop: große Drei, Horoskop-Rad, Elemente und Kapitel zum Vertiefen. "
+                                        "Die Datentabelle steht im Widget und muss im Chat nicht wiederholt werden."})]
 
     @server.call_tool(validate_input=False)
     async def call_tool(name, arguments):

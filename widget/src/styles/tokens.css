@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+   Semantische Tokens je Entwurf (data-direction) und Farbschema (data-theme).
+   Komponenten verwenden ausschließlich diese Variablen. */
+
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --font-text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-glyph: "Enki Symbols", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 700ms;
+}
+
+/* ─────────────── Kosmos: aus dem Markenbanner – Nachthimmel und Gold ─────────────── */
+[data-direction="kosmos"] {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-note: "Cinzel", Georgia, serif;
+  --display-tracking: 0.08em;
+  --radius: 14px; --radius-sm: 10px;
+}
+[data-direction="kosmos"][data-theme="dark"] {
+  --bg: #0b0a14; --surface: #14121f; --surface-2: #1c1929; --border: #2f2a44; --hairline: rgba(216, 178, 106, 0.35);
+  --text: #f2ecdd; --text-muted: #b9b0c9; --accent: #d8b26a; --accent-strong: #e8c98c; --on-accent: #1a1408; --focus: #f0cf8a;
+  --wheel-line: rgba(216, 178, 106, 0.55); --wheel-soft: rgba(216, 178, 106, 0.16); --wheel-sector-a: rgba(216, 178, 106, 0.07); --wheel-sector-b: transparent;
+  --aspect-harmonic: #7fb2e5; --aspect-tense: #e58a78; --aspect-neutral: #d8b26a;
+  --el-feuer: #e8906a; --el-erde: #c4ab72; --el-luft: #9db8e8; --el-wasser: #6fc3d4;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.45);
+  --page-deco: radial-gradient(1px 1px at 12% 18%, rgba(242, 236, 221, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, rgba(242, 236, 221, 0.45) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 42%, rgba(232, 201, 140, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 31% 71%, rgba(242, 236, 221, 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 83%, rgba(242, 236, 221, 0.4) 50%, transparent 51%),
+    radial-gradient(120% 60% at 50% 0%, rgba(92, 70, 160, 0.22), transparent 60%);
+}
+[data-direction="kosmos"][data-theme="light"] {
+  --bg: #faf6ec; --surface: #ffffff; --surface-2: #f3ecdb; --border: #e3d9c2; --hairline: rgba(138, 100, 20, 0.35);
+  --text: #1d1a26; --text-muted: #5b5468; --accent: #8a6414; --accent-strong: #6f4f0c; --on-accent: #ffffff; --focus: #8a6414;
+  --wheel-line: rgba(111, 79, 12, 0.6); --wheel-soft: rgba(138, 100, 20, 0.18); --wheel-sector-a: rgba(138, 100, 20, 0.06); --wheel-sector-b: transparent;
+  --aspect-harmonic: #2f6db0; --aspect-tense: #b23a2a; --aspect-neutral: #8a6414;
+  --el-feuer: #c2542a; --el-erde: #8a6a2a; --el-luft: #3f6fb5; --el-wasser: #1f7f93;
+  --shadow: 0 1px 2px rgba(29, 26, 38, 0.06), 0 10px 28px rgba(111, 79, 12, 0.08);
+  --page-deco: radial-gradient(120% 60% at 50% 0%, rgba(216, 178, 106, 0.16), transparent 60%);
+}
+
+/* ─────────────── Tagebuch: warm und persönlich – Tinte auf Papier ─────────────── */
+[data-direction="tagebuch"] {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-note: "Caveat", "Segoe Print", cursive;
+  --display-tracking: 0.01em;
+  --radius: 18px; --radius-sm: 12px;
+}
+[data-direction="tagebuch"][data-theme="light"] {
+  --bg: #fbf5ea; --surface: #fffdf8; --surface-2: #f4eada; --border: #e6d6c0; --hairline: rgba(168, 70, 42, 0.28);
+  --text: #33241a; --text-muted: #6e5a4b; --accent: #a8462a; --accent-strong: #8a3920; --on-accent: #ffffff; --focus: #a8462a;
+  --wheel-line: rgba(51, 36, 26, 0.55); --wheel-soft: rgba(51, 36, 26, 0.16); --wheel-sector-a: rgba(94, 115, 82, 0.09); --wheel-sector-b: rgba(168, 70, 42, 0.05);
+  --aspect-harmonic: #4c6e8c; --aspect-tense: #a8462a; --aspect-neutral: #7d6a45;
+  --el-feuer: #c0582e; --el-erde: #7b6a3a; --el-luft: #5a7a9a; --el-wasser: #3d7c7a;
+  --shadow: 0 1px 2px rgba(51, 36, 26, 0.08), 0 8px 24px rgba(120, 80, 40, 0.10);
+  --page-deco: repeating-linear-gradient(0deg, transparent 0 31px, rgba(94, 115, 82, 0.07) 31px 32px);
+}
+[data-direction="tagebuch"][data-theme="dark"] {
+  --bg: #1c1612; --surface: #251d17; --surface-2: #2e251d; --border: #3d3128; --hairline: rgba(232, 147, 106, 0.3);
+  --text: #f2e6d6; --text-muted: #c4b19e; --accent: #e8936a; --accent-strong: #f2ae8b; --on-accent: #1c1612; --focus: #f2ae8b;
+  --wheel-line: rgba(242, 230, 214, 0.5); --wheel-soft: rgba(242, 230, 214, 0.14); --wheel-sector-a: rgba(143, 170, 128, 0.08); --wheel-sector-b: rgba(232, 147, 106, 0.05);
+  --aspect-harmonic: #8fb3cf; --aspect-tense: #e8936a; --aspect-neutral: #c9b48a;
+  --el-feuer: #e8936a; --el-erde: #c9b48a; --el-luft: #9cb7d1; --el-wasser: #7fc0bb;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 28px rgba(0, 0, 0, 0.4);
+  --page-deco: repeating-linear-gradient(0deg, transparent 0 31px, rgba(242, 230, 214, 0.035) 31px 32px);
+}
+
+/* ─────────────── Abzu: Enkis Urwasser – Tiefsee, Mondlicht, ein Goldakzent ─────────────── */
+[data-direction="abzu"] {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-note: "Fraunces", Georgia, serif;
+  --display-tracking: -0.005em;
+  --radius: 12px; --radius-sm: 8px;
+}
+[data-direction="abzu"][data-theme="dark"] {
+  --bg: #061318; --surface: #0b1e25; --surface-2: #11282f; --border: #1c3a42; --hairline: rgba(95, 208, 198, 0.3);
+  --text: #e6f0f0; --text-muted: #9db6b8; --accent: #5fd0c6; --accent-strong: #8fe3da; --on-accent: #042024; --focus: #8fe3da; --gold: #d4b26f;
+  --wheel-line: rgba(143, 227, 218, 0.5); --wheel-soft: rgba(143, 227, 218, 0.14); --wheel-sector-a: rgba(95, 208, 198, 0.06); --wheel-sector-b: transparent;
+  --aspect-harmonic: #5fd0c6; --aspect-tense: #e58a73; --aspect-neutral: #d4b26f;
+  --el-feuer: #e58a73; --el-erde: #c9b37a; --el-luft: #a9c4e8; --el-wasser: #5fd0c6;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 30px rgba(0, 0, 0, 0.45);
+  --page-deco: repeating-radial-gradient(circle at 50% -10%, transparent 0 38px, rgba(143, 227, 218, 0.035) 38px 39px);
+}
+[data-direction="abzu"][data-theme="light"] {
+  --bg: #f2f7f7; --surface: #ffffff; --surface-2: #e6f0f0; --border: #cfe0e0; --hairline: rgba(14, 111, 106, 0.28);
+  --text: #0c2a30; --text-muted: #4a6468; --accent: #0e6f6a; --accent-strong: #0a5752; --on-accent: #ffffff; --focus: #0e6f6a; --gold: #8a6a20;
+  --wheel-line: rgba(12, 42, 48, 0.5); --wheel-soft: rgba(14, 111, 106, 0.16); --wheel-sector-a: rgba(14, 111, 106, 0.05); --wheel-sector-b: transparent;
+  --aspect-harmonic: #0e6f6a; --aspect-tense: #b5472f; --aspect-neutral: #8a6a20;
+  --el-feuer: #b5472f; --el-erde: #7d6a2e; --el-luft: #3d68a8; --el-wasser: #0e6f6a;
+  --shadow: 0 1px 2px rgba(12, 42, 48, 0.06), 0 10px 26px rgba(14, 111, 106, 0.08);
+  --page-deco: repeating-radial-gradient(circle at 50% -10%, transparent 0 38px, rgba(14, 111, 106, 0.04) 38px 39px);
+}

@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Phase 2: deutscher Ortsname, vollständige Aspektliste, Widget-Auslieferung."""
+from dataclasses import replace
+import unittest
+from unittest.mock import patch
+
+from mcp.shared.memory import create_connected_server_and_client_session
+from enki.app import UI_URI, create_mcp
+from tests.support import REFERENCE, scratch_dir, test_config
+from tests.test_place_contracts import engine_result, with_place_client
+
+ASPECT_TYPES = ["Konjunktion", "Sextil", "Quadrat", "Trigon", "Quinkunx", "Opposition"]
+
+
+def many_aspects(payload):
+    result = engine_result(payload)
+    # 30 Aspekte, die engsten zuerst – wie im Rechenkern. Die harmonischen liegen bewusst am Ende.
+    result["aspects"] = [{"a": f"P{i}", "b": f"Q{i}", "aspect": ASPECT_TYPES[i % 6] if i < 24 else "Trigon",
+                          "orb_deg": i / 10, "angle": 0} for i in range(30)]
+    return result
+
+
+class Phase2Tests(unittest.IsolatedAsyncioTestCase):
+    @with_place_client
+    async def test_alternate_name_is_shown_as_typed(self):
+        with patch("enki.app.astro.calculate", side_effect=engine_result):
+            response = await self.client.call_tool("calculate_chart", {
+                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "wien"})
+        self.assertFalse(response.isError, response.content)
+        self.assertEqual(response.structuredContent["input"]["place"], "Wien, Vienna, Austria (AT)")
+
+    @with_place_client
+    async def test_all_aspects_reach_model_and_widget(self):
+        with patch("enki.app.astro.calculate", side_effect=many_aspects):
+            response = await self.client.call_tool("calculate_chart", {
+                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "Wien"})
+        self.assertFalse(response.isError, response.content)
+        aspects = response.structuredContent["aspects"]
+        self.assertEqual(len(aspects), 30)
+        self.assertIn("Trigon", {a["aspect"] for a in aspects[24:]})
+        text = response.content[0].text
+        self.assertIn("P29 Trigon Q29", text)
+        self.assertIn("Wiederhole die Datentabelle nicht im Chat", text)
+
+    async def test_built_widget_is_served_when_present(self):
+        with scratch_dir() as folder:
+            widget = folder / "enki-widget.html"
+            widget.write_text("<!doctype html><title>Enki Testwidget</title>", "utf-8")
+            config = replace(test_config(), widget_path=widget)
+            async with create_connected_server_and_client_session(create_mcp(config)) as client:
+                resource = await client.read_resource(UI_URI)
+        self.assertIn("Enki Testwidget", resource.contents[0].text)
+        self.assertEqual(UI_URI, "ui://enki/app-v2.html")
+
+    async def test_placeholder_when_widget_missing(self):
+        with scratch_dir() as folder:
+            config = replace(test_config(), widget_path=folder / "fehlt.html")
+            async with create_connected_server_and_client_session(create_mcp(config)) as client:
+                resource = await client.read_resource(UI_URI)
+        self.assertIn("Enki", resource.contents[0].text)

@@ -1,0 +1,1138 @@
+{
+ "calculated": {
+  "structuredContent": {
+   "status": "calculated",
+   "input": {
+    "name": "Martin",
+    "date": "1988-09-06",
+    "time": "14:30",
+    "time_quality": "exact",
+    "place": "Wien, Vienna, Austria (AT)",
+    "timezone": "Europe/Vienna",
+    "utc": "1988-09-06T12:30:00+00:00",
+    "assumption": "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort.",
+    "discarded_alternatives": []
+   },
+   "perspective": "self",
+   "planets": {
+    "Sonne": {
+     "sign": "Jungfrau",
+     "display": "14°07′",
+     "house": 9,
+     "retrograde": false
+    },
+    "Mond": {
+     "sign": "Krebs",
+     "display": "23°05′",
+     "house": 8,
+     "retrograde": false
+    },
+    "Merkur": {
+     "sign": "Waage",
+     "display": "09°07′",
+     "house": 9,
+     "retrograde": false
+    },
+    "Venus": {
+     "sign": "Krebs",
+     "display": "28°59′",
+     "house": 8,
+     "retrograde": false
+    },
+    "Mars": {
+     "sign": "Widder",
+     "display": "10°38′",
+     "house": 4,
+     "retrograde": true
+    },
+    "Jupiter": {
+     "sign": "Zwillinge",
+     "display": "05°36′",
+     "house": 6,
+     "retrograde": false
+    },
+    "Saturn": {
+     "sign": "Schütze",
+     "display": "25°58′",
+     "house": 1,
+     "retrograde": false
+    },
+    "Uranus": {
+     "sign": "Schütze",
+     "display": "27°03′",
+     "house": 1,
+     "retrograde": false
+    },
+    "Neptun": {
+     "sign": "Steinbock",
+     "display": "07°28′",
+     "house": 1,
+     "retrograde": true
+    },
+    "Pluto": {
+     "sign": "Skorpion",
+     "display": "10°25′",
+     "house": 11,
+     "retrograde": false
+    },
+    "Mondknoten": {
+     "sign": "Fische",
+     "display": "14°06′",
+     "house": 3,
+     "retrograde": false
+    },
+    "Lilith": {
+     "sign": "Jungfrau",
+     "display": "12°49′",
+     "house": 9,
+     "retrograde": false
+    },
+    "Chiron": {
+     "sign": "Krebs",
+     "display": "06°07′",
+     "house": 7,
+     "retrograde": false
+    },
+    "Pholus": {
+     "sign": "Zwillinge",
+     "display": "13°47′",
+     "house": 7,
+     "retrograde": false
+    }
+   },
+   "axes": {
+    "AC": {
+     "sign": "Schütze",
+     "display": "13°34′"
+    },
+    "DC": {
+     "sign": "Zwillinge",
+     "display": "13°34′"
+    },
+    "MC": {
+     "sign": "Waage",
+     "display": "10°32′"
+    },
+    "IC": {
+     "sign": "Widder",
+     "display": "10°32′"
+    }
+   },
+   "cusps": [
+    {
+     "sign": "Schütze",
+     "display": "13°34′"
+    },
+    {
+     "sign": "Steinbock",
+     "display": "20°12′"
+    },
+    {
+     "sign": "Fische",
+     "display": "03°59′"
+    },
+    {
+     "sign": "Widder",
+     "display": "10°32′"
+    },
+    {
+     "sign": "Stier",
+     "display": "06°43′"
+    },
+    {
+     "sign": "Stier",
+     "display": "26°32′"
+    },
+    {
+     "sign": "Zwillinge",
+     "display": "13°34′"
+    },
+    {
+     "sign": "Krebs",
+     "display": "20°12′"
+    },
+    {
+     "sign": "Jungfrau",
+     "display": "03°59′"
+    },
+    {
+     "sign": "Waage",
+     "display": "10°32′"
+    },
+    {
+     "sign": "Skorpion",
+     "display": "06°43′"
+    },
+    {
+     "sign": "Skorpion",
+     "display": "26°32′"
+    }
+   ],
+   "aspects": [
+    {
+     "a": "Sonne",
+     "b": "Mondknoten",
+     "aspect": "Opposition",
+     "orb_deg": 0.0221232052858511
+    },
+    {
+     "a": "Mars",
+     "b": "MC",
+     "aspect": "Opposition",
+     "orb_deg": 0.08702347033238311
+    },
+    {
+     "a": "Pholus",
+     "b": "AC",
+     "aspect": "Opposition",
+     "orb_deg": 0.21619444791258502
+    },
+    {
+     "a": "Mars",
+     "b": "Pluto",
+     "aspect": "Quinkunx",
+     "orb_deg": 0.21893262100672928
+    },
+    {
+     "a": "Mondknoten",
+     "b": "Pholus",
+     "aspect": "Quadrat",
+     "orb_deg": 0.3150025249674968
+    },
+    {
+     "a": "Sonne",
+     "b": "Pholus",
+     "aspect": "Quadrat",
+     "orb_deg": 0.3371257302533195
+    },
+    {
+     "a": "Mondknoten",
+     "b": "AC",
+     "aspect": "Quadrat",
+     "orb_deg": 0.531196972880025
+    },
+    {
+     "a": "Sonne",
+     "b": "AC",
+     "aspect": "Quadrat",
+     "orb_deg": 0.5533201781659045
+    },
+    {
+     "a": "Lilith",
+     "b": "AC",
+     "aspect": "Quadrat",
+     "orb_deg": 0.749803432536936
+    },
+    {
+     "a": "Lilith",
+     "b": "Pholus",
+     "aspect": "Quadrat",
+     "orb_deg": 0.9659978804494926
+    },
+    {
+     "a": "Saturn",
+     "b": "Uranus",
+     "aspect": "Konjunktion",
+     "orb_deg": 1.0742486379720049
+    },
+    {
+     "a": "Mondknoten",
+     "b": "Lilith",
+     "aspect": "Opposition",
+     "orb_deg": 1.2810004054169895
+    },
+    {
+     "a": "Sonne",
+     "b": "Lilith",
+     "aspect": "Konjunktion",
+     "orb_deg": 1.3031236107028406
+    },
+    {
+     "a": "Neptun",
+     "b": "Chiron",
+     "aspect": "Opposition",
+     "orb_deg": 1.3421414004502594
+    },
+    {
+     "a": "Merkur",
+     "b": "MC",
+     "aspect": "Konjunktion",
+     "orb_deg": 1.4239999710549114
+    },
+    {
+     "a": "Merkur",
+     "b": "Mars",
+     "aspect": "Opposition",
+     "orb_deg": 1.5110234413872945
+    },
+    {
+     "a": "Merkur",
+     "b": "Neptun",
+     "aspect": "Quadrat",
+     "orb_deg": 1.6566705077389656
+    },
+    {
+     "a": "Jupiter",
+     "b": "Neptun",
+     "aspect": "Quinkunx",
+     "orb_deg": 1.8674781759274879
+    },
+    {
+     "a": "Venus",
+     "b": "Uranus",
+     "aspect": "Quinkunx",
+     "orb_deg": 1.940514797351824
+    },
+    {
+     "a": "Mars",
+     "b": "Lilith",
+     "aspect": "Quinkunx",
+     "orb_deg": 2.1909018392043436
+    },
+    {
+     "a": "Pluto",
+     "b": "Lilith",
+     "aspect": "Sextil",
+     "orb_deg": 2.4098344602110444
+    },
+    {
+     "a": "Mond",
+     "b": "Saturn",
+     "aspect": "Quinkunx",
+     "orb_deg": 2.884721006837964
+    },
+    {
+     "a": "Mars",
+     "b": "AC",
+     "aspect": "Trigon",
+     "orb_deg": 2.940705271741308
+    },
+    {
+     "a": "Neptun",
+     "b": "Pluto",
+     "aspect": "Sextil",
+     "orb_deg": 2.9487613281195593
+    },
+    {
+     "a": "Merkur",
+     "b": "Chiron",
+     "aspect": "Quadrat",
+     "orb_deg": 2.998811908189168
+    },
+    {
+     "a": "Neptun",
+     "b": "MC",
+     "aspect": "Quadrat",
+     "orb_deg": 3.080670478793877
+    },
+    {
+     "a": "Mars",
+     "b": "Neptun",
+     "aspect": "Quadrat",
+     "orb_deg": 3.16769394912626
+    },
+    {
+     "a": "Merkur",
+     "b": "Jupiter",
+     "aspect": "Trigon",
+     "orb_deg": 3.5241486836664535
+    },
+    {
+     "a": "Pluto",
+     "b": "Mondknoten",
+     "aspect": "Trigon",
+     "orb_deg": 3.690834865628034
+    },
+    {
+     "a": "Sonne",
+     "b": "Pluto",
+     "aspect": "Sextil",
+     "orb_deg": 3.712958070913885
+    },
+    {
+     "a": "Mond",
+     "b": "Venus",
+     "aspect": "Konjunktion",
+     "orb_deg": 5.899484442161793
+    },
+    {
+     "a": "Sonne",
+     "b": "Neptun",
+     "aspect": "Trigon",
+     "orb_deg": 6.661719399033444
+    }
+   ],
+   "warnings": [
+    "Hauszuordnung nach ekliptischer Länge; keine automatische Vorverlegung in das nächste Haus.",
+    "Ephemeriden beim Serverstart per SHA-256 geprüft; zugrunde liegende JPL-Version nicht verifiziert.",
+    "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort."
+   ]
+  },
+  "_meta": {
+   "chart": {
+    "schema_version": "2.0.0",
+    "input": {
+     "date": "1988-09-06",
+     "time": "14:30",
+     "time_quality": "exact",
+     "node_mode": "true",
+     "lat": 48.20849,
+     "lon": 16.37208,
+     "timezone": "Europe/Vienna"
+    },
+    "runtime": {
+     "python": "3.13.15",
+     "swisseph": "2.10.03",
+     "ephemeris_test": "SWIEPH: Sun, Moon, Chiron",
+     "offline": true
+    },
+    "utc": "1988-09-06T12:30:00+00:00",
+    "jd_ut1": 2447411.020833779,
+    "jd_tt": 2447411.0214836113,
+    "settings": {
+     "zodiac": "tropical",
+     "view": "geocentric",
+     "houses": "Placidus",
+     "node": "true",
+     "lilith": "mean_apogee",
+     "house_assignment": "ecliptic_longitude_between_cusps",
+     "orb_rules": "astro_engine.py/orb_limit"
+    },
+    "ephemeris_sha256": {
+     "seas_18.se1": "0afe3f94769b6718082411c2c4fb06bf9d1aaa6c0bc1bad8f8b8725421ef8748",
+     "sefstars.txt": "a6bca50429497dde29b7ba04a63de3839e31f8b360ca939f51e18cb6a7ff2f78",
+     "semo_18.se1": "ecfa54dbf5bc0b5a9bc3e04ed28629a821e98625eacae38f4070593bba0e2980",
+     "sepl_18.se1": "0b7e416e3c1be9e6a0dd1d711dae7f7685793a0e7df13f76363a493dc27b6ea1"
+    },
+    "planets": {
+     "Sonne": {
+      "longitude": 164.12258325849305,
+      "latitude": 8.05342587569245e-05,
+      "speed_deg_day": 0.9705387268836861,
+      "retrograde": false,
+      "sign": "Jungfrau",
+      "degree_in_sign": 14.122583258493052,
+      "display": "14°07′21″ Jungfrau",
+      "house": 9,
+      "returned_flags": 258,
+      "nearest_cusp": 9,
+      "nearest_cusp_distance_deg": 10.139851849621579
+     },
+     "Mond": {
+      "longitude": 113.08557666821113,
+      "latitude": 4.121309906101955,
+      "speed_deg_day": 12.132041592061691,
+      "retrograde": false,
+      "sign": "Krebs",
+      "degree_in_sign": 23.085576668211132,
+      "display": "23°05′08″ Krebs",
+      "house": 8,
+      "returned_flags": 258,
+      "nearest_cusp": 8,
+      "nearest_cusp_distance_deg": 2.890907057941348
+     },
+     "Merkur": {
+      "longitude": 189.11753436719857,
+      "latitude": -1.3498129054722225,
+      "speed_deg_day": 1.2829111480829127,
+      "retrograde": false,
+      "sign": "Waage",
+      "degree_in_sign": 9.117534367198573,
+      "display": "09°07′03″ Waage",
+      "house": 9,
+      "returned_flags": 258,
+      "nearest_cusp": 10,
+      "nearest_cusp_distance_deg": 1.4239999710549114
+     },
+     "Venus": {
+      "longitude": 118.98506111037292,
+      "latitude": -1.8645854690148191,
+      "speed_deg_day": 1.051172775565863,
+      "retrograde": false,
+      "sign": "Krebs",
+      "degree_in_sign": 28.985061110372925,
+      "display": "28°59′06″ Krebs",
+      "house": 8,
+      "returned_flags": 258,
+      "nearest_cusp": 8,
+      "nearest_cusp_distance_deg": 8.79039150010314
+     },
+     "Mars": {
+      "longitude": 10.62855780858586,
+      "latitude": -5.2941581279448195,
+      "speed_deg_day": -0.15139257031939854,
+      "retrograde": true,
+      "sign": "Widder",
+      "degree_in_sign": 10.62855780858586,
+      "display": "10°37′43″ Widder",
+      "house": 4,
+      "returned_flags": 258,
+      "nearest_cusp": 4,
+      "nearest_cusp_distance_deg": 0.08702347033238311
+     },
+     "Jupiter": {
+      "longitude": 65.59338568353213,
+      "latitude": -0.9927040527435933,
+      "speed_deg_day": 0.05869386756470009,
+      "retrograde": false,
+      "sign": "Zwillinge",
+      "degree_in_sign": 5.593385683532134,
+      "display": "05°35′36″ Zwillinge",
+      "house": 6,
+      "returned_flags": 258,
+      "nearest_cusp": 7,
+      "nearest_cusp_distance_deg": 7.975877396794999
+     },
+     "Saturn": {
+      "longitude": 265.9702976750491,
+      "latitude": 0.954594388930754,
+      "speed_deg_day": 0.011589339976925236,
+      "retrograde": false,
+      "sign": "Schütze",
+      "degree_in_sign": 25.970297675049096,
+      "display": "25°58′13″ Schütze",
+      "house": 1,
+      "returned_flags": 258,
+      "nearest_cusp": 1,
+      "nearest_cusp_distance_deg": 12.40103459472195
+     },
+     "Uranus": {
+      "longitude": 267.0445463130211,
+      "latitude": -0.2155399240719931,
+      "speed_deg_day": 0.0009427004603329716,
+      "retrograde": false,
+      "sign": "Schütze",
+      "degree_in_sign": 27.0445463130211,
+      "display": "27°02′40″ Schütze",
+      "house": 1,
+      "returned_flags": 258,
+      "nearest_cusp": 1,
+      "nearest_cusp_distance_deg": 13.475283232693954
+     },
+     "Neptun": {
+      "longitude": 277.4608638594596,
+      "latitude": 0.9637733748098065,
+      "speed_deg_day": -0.006609977768398409,
+      "retrograde": true,
+      "sign": "Steinbock",
+      "degree_in_sign": 7.460863859459607,
+      "display": "07°27′39″ Steinbock",
+      "house": 1,
+      "returned_flags": 258,
+      "nearest_cusp": 2,
+      "nearest_cusp_distance_deg": 12.733805750810177
+     },
+     "Pluto": {
+      "longitude": 220.40962518757917,
+      "latitude": 15.681330656532149,
+      "speed_deg_day": 0.02596261084056084,
+      "retrograde": false,
+      "sign": "Skorpion",
+      "degree_in_sign": 10.409625187579167,
+      "display": "10°24′35″ Skorpion",
+      "house": 11,
+      "returned_flags": 258,
+      "nearest_cusp": 11,
+      "nearest_cusp_distance_deg": 3.687536114825974
+     },
+     "Mondknoten": {
+      "longitude": 344.1004600532072,
+      "latitude": 0.0,
+      "speed_deg_day": 7.059268690125622e-05,
+      "retrograde": false,
+      "sign": "Fische",
+      "degree_in_sign": 14.1004600532072,
+      "display": "14°06′02″ Fische",
+      "house": 3,
+      "returned_flags": 258,
+      "nearest_cusp": 3,
+      "nearest_cusp_distance_deg": 10.117728644335727
+     },
+     "Lilith": {
+      "longitude": 162.8194596477902,
+      "latitude": 0.10231876227595524,
+      "speed_deg_day": 0.1107515504140756,
+      "retrograde": false,
+      "sign": "Jungfrau",
+      "degree_in_sign": 12.819459647790211,
+      "display": "12°49′10″ Jungfrau",
+      "house": 9,
+      "returned_flags": 258,
+      "nearest_cusp": 9,
+      "nearest_cusp_distance_deg": 8.836728238918738
+     },
+     "Chiron": {
+      "longitude": 96.11872245900938,
+      "latitude": -5.985593035340229,
+      "speed_deg_day": 0.050997105978151776,
+      "retrograde": false,
+      "sign": "Krebs",
+      "degree_in_sign": 6.118722459009376,
+      "display": "06°07′07″ Krebs",
+      "house": 7,
+      "returned_flags": 258,
+      "nearest_cusp": 8,
+      "nearest_cusp_distance_deg": 14.075947151260408
+     },
+     "Pholus": {
+      "longitude": 73.78545752823972,
+      "latitude": -19.93454403778454,
+      "speed_deg_day": 0.03689347578431147,
+      "retrograde": false,
+      "sign": "Zwillinge",
+      "degree_in_sign": 13.785457528239718,
+      "display": "13°47′08″ Zwillinge",
+      "house": 7,
+      "returned_flags": 258,
+      "nearest_cusp": 7,
+      "nearest_cusp_distance_deg": 0.21619444791258502
+     }
+    },
+    "cusps": [
+     253.56926308032715,
+     290.1946696102698,
+     333.9827314088715,
+     10.541534338253484,
+     36.72208907275319,
+     56.5409195272577,
+     73.56926308032712,
+     110.19466961026978,
+     153.98273140887147,
+     190.54153433825348,
+     216.7220890727532,
+     236.5409195272577
+    ],
+    "axes": {
+     "AC": {
+      "longitude": 253.56926308032715,
+      "sign": "Schütze",
+      "degree_in_sign": 13.569263080327147,
+      "display": "13°34′09″ Schütze"
+     },
+     "DC": {
+      "longitude": 73.56926308032712,
+      "sign": "Zwillinge",
+      "degree_in_sign": 13.569263080327119,
+      "display": "13°34′09″ Zwillinge"
+     },
+     "MC": {
+      "longitude": 190.54153433825348,
+      "sign": "Waage",
+      "degree_in_sign": 10.541534338253484,
+      "display": "10°32′30″ Waage"
+     },
+     "IC": {
+      "longitude": 10.541534338253484,
+      "sign": "Widder",
+      "degree_in_sign": 10.541534338253484,
+      "display": "10°32′30″ Widder"
+     }
+    },
+    "aspects": [
+     {
+      "a": "Sonne",
+      "b": "Mondknoten",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 179.97787679471415,
+      "orb_deg": 0.0221232052858511,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Mars",
+      "b": "MC",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 179.91297652966762,
+      "orb_deg": 0.08702347033238311,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Pholus",
+      "b": "AC",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 179.78380555208741,
+      "orb_deg": 0.21619444791258502,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mars",
+      "b": "Pluto",
+      "aspect": "Quinkunx",
+      "angle_deg": 150,
+      "separation_deg": 150.21893262100673,
+      "orb_deg": 0.21893262100672928,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mondknoten",
+      "b": "Pholus",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 89.6849974750325,
+      "orb_deg": 0.3150025249674968,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Sonne",
+      "b": "Pholus",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 90.33712573025332,
+      "orb_deg": 0.3371257302533195,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mondknoten",
+      "b": "AC",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 90.53119697288002,
+      "orb_deg": 0.531196972880025,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Sonne",
+      "b": "AC",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 89.4466798218341,
+      "orb_deg": 0.5533201781659045,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Lilith",
+      "b": "AC",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 90.74980343253694,
+      "orb_deg": 0.749803432536936,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Lilith",
+      "b": "Pholus",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 89.03400211955051,
+      "orb_deg": 0.9659978804494926,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Saturn",
+      "b": "Uranus",
+      "aspect": "Konjunktion",
+      "angle_deg": 0,
+      "separation_deg": 1.0742486379720049,
+      "orb_deg": 1.0742486379720049,
+      "allowed_orb_deg": 6
+     },
+     {
+      "a": "Mondknoten",
+      "b": "Lilith",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 178.718999594583,
+      "orb_deg": 1.2810004054169895,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Sonne",
+      "b": "Lilith",
+      "aspect": "Konjunktion",
+      "angle_deg": 0,
+      "separation_deg": 1.3031236107028406,
+      "orb_deg": 1.3031236107028406,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Neptun",
+      "b": "Chiron",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 178.65785859954974,
+      "orb_deg": 1.3421414004502594,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Merkur",
+      "b": "MC",
+      "aspect": "Konjunktion",
+      "angle_deg": 0,
+      "separation_deg": 1.4239999710549114,
+      "orb_deg": 1.4239999710549114,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Merkur",
+      "b": "Mars",
+      "aspect": "Opposition",
+      "angle_deg": 180,
+      "separation_deg": 178.4889765586127,
+      "orb_deg": 1.5110234413872945,
+      "allowed_orb_deg": 6
+     },
+     {
+      "a": "Merkur",
+      "b": "Neptun",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 88.34332949226103,
+      "orb_deg": 1.6566705077389656,
+      "allowed_orb_deg": 6
+     },
+     {
+      "a": "Jupiter",
+      "b": "Neptun",
+      "aspect": "Quinkunx",
+      "angle_deg": 150,
+      "separation_deg": 148.1325218240725,
+      "orb_deg": 1.8674781759274879,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Venus",
+      "b": "Uranus",
+      "aspect": "Quinkunx",
+      "angle_deg": 150,
+      "separation_deg": 148.05948520264818,
+      "orb_deg": 1.940514797351824,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mars",
+      "b": "Lilith",
+      "aspect": "Quinkunx",
+      "angle_deg": 150,
+      "separation_deg": 152.19090183920434,
+      "orb_deg": 2.1909018392043436,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Pluto",
+      "b": "Lilith",
+      "aspect": "Sextil",
+      "angle_deg": 60,
+      "separation_deg": 57.590165539788956,
+      "orb_deg": 2.4098344602110444,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mond",
+      "b": "Saturn",
+      "aspect": "Quinkunx",
+      "angle_deg": 150,
+      "separation_deg": 152.88472100683796,
+      "orb_deg": 2.884721006837964,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Mars",
+      "b": "AC",
+      "aspect": "Trigon",
+      "angle_deg": 120,
+      "separation_deg": 117.05929472825869,
+      "orb_deg": 2.940705271741308,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Neptun",
+      "b": "Pluto",
+      "aspect": "Sextil",
+      "angle_deg": 60,
+      "separation_deg": 57.05123867188044,
+      "orb_deg": 2.9487613281195593,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Merkur",
+      "b": "Chiron",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 92.99881190818917,
+      "orb_deg": 2.998811908189168,
+      "allowed_orb_deg": 3
+     },
+     {
+      "a": "Neptun",
+      "b": "MC",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 86.91932952120612,
+      "orb_deg": 3.080670478793877,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Mars",
+      "b": "Neptun",
+      "aspect": "Quadrat",
+      "angle_deg": 90,
+      "separation_deg": 93.16769394912626,
+      "orb_deg": 3.16769394912626,
+      "allowed_orb_deg": 6
+     },
+     {
+      "a": "Merkur",
+      "b": "Jupiter",
+      "aspect": "Trigon",
+      "angle_deg": 120,
+      "separation_deg": 123.52414868366645,
+      "orb_deg": 3.5241486836664535,
+      "allowed_orb_deg": 6
+     },
+     {
+      "a": "Pluto",
+      "b": "Mondknoten",
+      "aspect": "Trigon",
+      "angle_deg": 120,
+      "separation_deg": 123.69083486562803,
+      "orb_deg": 3.690834865628034,
+      "allowed_orb_deg": 4
+     },
+     {
+      "a": "Sonne",
+      "b": "Pluto",
+      "aspect": "Sextil",
+      "angle_deg": 60,
+      "separation_deg": 56.287041929086115,
+      "orb_deg": 3.712958070913885,
+      "allowed_orb_deg": 5
+     },
+     {
+      "a": "Mond",
+      "b": "Venus",
+      "aspect": "Konjunktion",
+      "angle_deg": 0,
+      "separation_deg": 5.899484442161793,
+      "orb_deg": 5.899484442161793,
+      "allowed_orb_deg": 8
+     },
+     {
+      "a": "Sonne",
+      "b": "Neptun",
+      "aspect": "Trigon",
+      "angle_deg": 120,
+      "separation_deg": 113.33828060096656,
+      "orb_deg": 6.661719399033444,
+      "allowed_orb_deg": 7
+     }
+    ],
+    "axis_distances": {
+     "Sonne": {
+      "AC": 89.4466798218341,
+      "DC": 90.5533201781659,
+      "MC": 26.418951079760433,
+      "IC": 153.5810489202396
+     },
+     "Mond": {
+      "AC": 140.48368641211601,
+      "DC": 39.516313587884014,
+      "MC": 77.45595767004235,
+      "IC": 102.54404232995762
+     },
+     "Merkur": {
+      "AC": 64.45172871312857,
+      "DC": 115.54827128687145,
+      "MC": 1.4239999710549114,
+      "IC": 178.5760000289451
+     },
+     "Venus": {
+      "AC": 134.58420196995422,
+      "DC": 45.415798030045806,
+      "MC": 71.55647322788056,
+      "IC": 108.44352677211941
+     },
+     "Mars": {
+      "AC": 117.05929472825869,
+      "DC": 62.94070527174125,
+      "MC": 179.91297652966762,
+      "IC": 0.08702347033238311
+     },
+     "Jupiter": {
+      "AC": 172.024122603205,
+      "DC": 7.975877396794999,
+      "MC": 124.94814865472135,
+      "IC": 55.051851345278635
+     },
+     "Saturn": {
+      "AC": 12.40103459472195,
+      "DC": 167.59896540527802,
+      "MC": 75.42876333679561,
+      "IC": 104.57123666320439
+     },
+     "Uranus": {
+      "AC": 13.475283232693954,
+      "DC": 166.52471676730602,
+      "MC": 76.50301197476762,
+      "IC": 103.49698802523238
+     },
+     "Neptun": {
+      "AC": 23.89160077913246,
+      "DC": 156.1083992208675,
+      "MC": 86.91932952120612,
+      "IC": 93.08067047879388
+     },
+     "Pluto": {
+      "AC": 33.15963789274798,
+      "DC": 146.84036210725208,
+      "MC": 29.868090849325682,
+      "IC": 150.13190915067435
+     },
+     "Mondknoten": {
+      "AC": 90.53119697288002,
+      "DC": 89.46880302711992,
+      "MC": 153.55892571495372,
+      "IC": 26.441074285046284
+     },
+     "Lilith": {
+      "AC": 90.74980343253694,
+      "DC": 89.25019656746309,
+      "MC": 27.722074690463273,
+      "IC": 152.27792530953673
+     },
+     "Chiron": {
+      "AC": 157.45054062131777,
+      "DC": 22.549459378682258,
+      "MC": 94.42281187924411,
+      "IC": 85.57718812075586
+     },
+     "Pholus": {
+      "AC": 179.78380555208741,
+      "DC": 0.21619444791258502,
+      "MC": 116.75607681001377,
+      "IC": 63.24392318998622
+     }
+    },
+    "unweighted_planet_counts": {
+     "elements": {
+      "Erde": 2,
+      "Wasser": 3,
+      "Luft": 2,
+      "Feuer": 3
+     },
+     "qualities": {
+      "veränderlich": 4,
+      "kardinal": 5,
+      "fix": 1
+     }
+    },
+    "warnings": [
+     "Hauszuordnung nach ekliptischer Länge; keine automatische Vorverlegung in das nächste Haus.",
+     "Ephemeriden beim Serverstart per SHA-256 geprüft; zugrunde liegende JPL-Version nicht verifiziert."
+    ]
+   }
+  }
+ },
+ "choice": {
+  "structuredContent": {
+   "status": "needs_place_choice",
+   "candidates": [
+    {
+     "place_id": 2925533,
+     "match": "exact",
+     "name": "Frankfurt am Main",
+     "region": "Hesse",
+     "country_code": "DE",
+     "country_name": "Germany",
+     "lat": 50.11552,
+     "lon": 8.68417,
+     "timezone": "Europe/Berlin",
+     "population": 650000
+    },
+    {
+     "place_id": 2925535,
+     "match": "exact",
+     "name": "Frankfurt (Oder)",
+     "region": "Brandenburg",
+     "country_code": "DE",
+     "country_name": "Germany",
+     "lat": 52.34714,
+     "lon": 14.55062,
+     "timezone": "Europe/Berlin",
+     "population": 57107
+    },
+    {
+     "place_id": 4292188,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "Kentucky",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 38.20091,
+     "lon": -84.87328,
+     "timezone": "America/New_York",
+     "population": 28391
+    },
+    {
+     "place_id": 4893037,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "Illinois",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 41.49587,
+     "lon": -87.84866,
+     "timezone": "America/Chicago",
+     "population": 18653
+    },
+    {
+     "place_id": 4920473,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "Indiana",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 40.27948,
+     "lon": -86.51084,
+     "timezone": "America/Indiana/Indianapolis",
+     "population": 16060
+    },
+    {
+     "place_id": 5117856,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "New York",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 43.03896,
+     "lon": -75.07044,
+     "timezone": "America/New_York",
+     "population": 2507
+    },
+    {
+     "place_id": 4993326,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "Michigan",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 44.63361,
+     "lon": -86.23454,
+     "timezone": "America/Detroit",
+     "population": 1283
+    },
+    {
+     "place_id": 4964813,
+     "match": "exact",
+     "name": "Frankfort",
+     "region": "Maine",
+     "country_code": "US",
+     "country_name": "United States",
+     "lat": 44.6098,
+     "lon": -68.8767,
+     "timezone": "America/New_York",
+     "population": 1082
+    }
+   ],
+   "perspective": "unknown"
+  },
+  "_meta": {}
+ },
+ "empty": {
+  "structuredContent": {
+   "status": "empty"
+  },
+  "_meta": {}
+ }
+}
