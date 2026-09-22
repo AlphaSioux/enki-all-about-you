@@ -9,7 +9,8 @@ await mkdir(OUT, { recursive: true });
 async function bundle(entry) {
   const result = await build({
     entryPoints: [entry], bundle: true, minify: true, format: "iife", target: "es2020",
-    jsx: "automatic", loader: { ".woff2": "dataurl", ".webp": "dataurl" },
+    // Schriften als Bytes (FontFace-API), Bild als data:-URL (in ChatGPT erlaubt).
+    jsx: "automatic", loader: { ".woff2": "binary", ".webp": "dataurl" },
     define: { "process.env.NODE_ENV": '"production"' }, legalComments: "none",
     outdir: "dist", write: false, logLevel: "warning",
   });
@@ -44,14 +45,14 @@ for (const marker of [mock.calculated.structuredContent.input.date, mock.calcula
 await writeFile(new URL("enki-widget.html", OUT), production);
 await writeFile(new URL("preview.html", OUT), page(await bundle("src/preview.tsx"), "Enki – Vorschau"));
 
-const frames = ["kosmos", "tagebuch", "abzu"].flatMap(direction => ["dark", "light"].map(theme =>
-  `<figure><figcaption>${direction} · ${theme === "dark" ? "dunkel" : "hell"}</figcaption>` +
-  `<iframe title="${direction} ${theme}" src="preview.html?mock&direction=${direction}&theme=${theme}&state=STATE"></iframe></figure>`));
+const frames = ["dark", "light"].map(theme =>
+  `<figure><figcaption>Kosmos · ${theme === "dark" ? "dunkel" : "hell"}</figcaption>` +
+  `<iframe title="Kosmos ${theme}" src="preview.html?mock&theme=${theme}&state=STATE"></iframe></figure>`);
 await writeFile(new URL("gallery.html", OUT), `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Enki – Entwürfe</title>
 <style>body{margin:0;padding:24px;background:#222;color:#eee;font:14px system-ui}h1{font-size:18px;margin:0 0 8px}
 nav a{color:#9cf;margin-right:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:16px}
 figure{margin:0}figcaption{margin-bottom:6px;text-transform:capitalize}iframe{width:100%;height:1500px;border:0;border-radius:12px;background:#fff}</style></head>
-<body><h1>Enki – drei Entwürfe</h1><nav><a href="?state=calculated">Horoskop</a><a href="?state=empty">Begrüßung</a><a href="?state=choice">Ortsauswahl</a></nav>
+<body><h1>Enki – Kosmos</h1><nav><a href="?state=calculated">Horoskop</a><a href="?state=empty">Begrüßung</a><a href="?state=choice">Ortsauswahl</a></nav>
 <div class="grid">${frames.join("")}</div>
 <script>const s=new URLSearchParams(location.search).get("state")||"calculated";document.querySelectorAll("iframe").forEach(f=>f.src=f.src.replace("STATE",s));</script>
 </body></html>`);

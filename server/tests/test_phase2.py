@@ -50,7 +50,7 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
             async with create_connected_server_and_client_session(create_mcp(config)) as client:
                 resource = await client.read_resource(UI_URI)
         self.assertIn("Enki Testwidget", resource.contents[0].text)
-        self.assertEqual(UI_URI, "ui://enki/app-v2.html")
+        self.assertRegex(UI_URI, r"^ui://enki/app-v\d+\.html$")
 
     async def test_placeholder_when_widget_missing(self):
         with scratch_dir() as folder:

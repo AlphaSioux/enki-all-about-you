@@ -105,6 +105,19 @@ Planeten an einer Hausspitze oder in einer Angabe wie „Haus 9/10“ werden als
 
 Ein Planet in enger Nähe zu AC, DC, MC oder IC wird stark gewichtet. Achsennähe ist zu benennen, wenn sie aus Graden zuverlässig ableitbar ist.
 
+### Der Deszendent genauer
+
+Der Deszendent (DC) liegt dem Aszendenten exakt gegenüber und eröffnet das 7. Haus. AC und DC bilden die Begegnungsachse: Der AC beschreibt, wie jemand auf andere zugeht und wirkt; der DC beschreibt, was diese Person im Gegenüber sucht und findet.
+
+- **Anziehung:** Das DC-Zeichen zeigt Eigenschaften, die an anderen Menschen besonders anziehend wirken – oft Qualitäten, die die Person selbst weniger lebt, weil sie am AC den Gegenpol betont (z. B. AC Schütze, DC Zwillinge: Freiheitsdrang am AC, Suche nach geistigem Austausch und Beweglichkeit im Gegenüber).
+- **Partnerwahl und Verbindlichkeit:** Wen sich jemand als Partner, Geschäftspartner oder engen Freund sucht und was in verbindlichen Beziehungen gelernt wird.
+- **Projektion:** Was am DC steht, wird anfangs eher am anderen erlebt als bei sich selbst. Entwicklung heißt, diese Qualität schrittweise auch selbst zu leben, statt sie nur beim Partner zu suchen.
+- **Herrscher des DC:** Zeichen und Haus des herrschenden Planeten zeigen, wo und wie Begegnungen im Leben stattfinden (z. B. Merkur in Haus 9: Begegnungen über Lernen, Reisen, Weltanschauung).
+- **Planeten im 7. Haus** färben Beziehungen zusätzlich; ein leeres 7. Haus ist kein Mangel, dann sprechen Zeichen und Herrscher.
+- **Konflikt:** Spannungen zwischen AC und DC zeigen sich als Wechsel zwischen „ich“ und „wir“, Selbstbehauptung und Anpassung.
+
+Der DC beschreibt Muster der Begegnung, keine Vorhersage bestimmter Partner.
+
 ## 7. Aspekte als innere Dynamik
 
 | Aspekt | Winkel | Grunddynamik |

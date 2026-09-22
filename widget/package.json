@@ -11,10 +11,7 @@
     "test": "node --test test/"
   },
   "dependencies": {
-    "@fontsource/caveat": "^5.2.0",
     "@fontsource/cinzel": "^5.2.0",
-    "@fontsource/cormorant-garamond": "^5.2.0",
-    "@fontsource/fraunces": "^5.2.0",
     "@fontsource/inter": "^5.2.0",
     "@fontsource/noto-sans-symbols": "^5.2.0",
     "lucide-react": "^0.500.0",

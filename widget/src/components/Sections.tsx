@@ -1,16 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Wind } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, MessageCircle, Mountain, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
-import type { ChartOutput, Direction, Perspective } from "../types";
-import { ELEMENTS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
+import type { ChartOutput, Perspective } from "../types";
+import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
 import { requestFullscreen, sendMessage } from "../bridge";
 
 const BANNER_ALT = "Enki – All about You: Menschen ganzheitlich durch ihr Geburtshoroskop verstehen";
 
-export function Hero({ full = false }: { full?: boolean }) {
+/** Anrede-Hilfe: eigenes Horoskop → „du“, sonst Name bzw. neutral. */
+function voice(chart: ChartOutput) {
+  const self = chart.perspective === "self";
+  const name = chart.input.name;
+  return {
+    self,
+    your: (noun: string) => (self ? `Dein${/e$/.test(noun) ? "e" : ""} ${noun}` : name ? `${genitive(name)} ${noun}` : noun),
+    subject: self ? "du" : name ?? "diese Person",
+    dative: self ? "dir" : name ?? "dieser Person",
+  };
+}
+const genitive = (n: string) => (/[sßxz]$/i.test(n) ? `${n}’` : `${n}s`);
+
+export function Hero() {
   return (
-    <figure className={`hero${full ? " hero--full" : ""}`} style={{ margin: 0 }}>
+    <figure className="hero">
       <img src={banner} alt={BANNER_ALT} width={1200} height={675} />
     </figure>
   );
@@ -28,11 +41,10 @@ function shortPlace(place: string) {
 
 export function Person({ chart }: { chart: ChartOutput }) {
   const { input, perspective } = chart;
-  const kicker = perspective === "self" ? "Dein Geburtshoroskop" : "Geburtshoroskop";
   const title = input.name || (perspective === "self" ? "Dein Horoskop" : "Horoskop");
   return (
     <header className="person rise">
-      <span className="kicker">{kicker}</span>
+      <span className="kicker">{perspective === "self" ? "Dein Geburtshoroskop" : "Geburtshoroskop"}</span>
       <h1>{title}</h1>
       <div className="meta">
         <span><CalendarDays aria-hidden="true" />{formatDate(input.date)}</span>
@@ -44,26 +56,27 @@ export function Person({ chart }: { chart: ChartOutput }) {
 }
 
 const ROLES = [
-  { key: "Sonne", role: "Wesenskern", from: "planets" },
-  { key: "Mond", role: "Gefühlswelt", from: "planets" },
-  { key: "AC", role: "Ausstrahlung", from: "axes" },
+  { key: "Sonne", label: "Sonne", role: "Wesenskern" },
+  { key: "Mond", label: "Mond", role: "Gefühlswelt" },
+  { key: "AC", label: "Aszendent", role: "Ausstrahlung" },
 ] as const;
 
 export function BigThree({ chart }: { chart: ChartOutput }) {
+  const v = voice(chart);
   return (
     <section aria-labelledby="three-h">
       <div className="section-head">
-        <h2 id="three-h">{chart.perspective === "self" ? "Deine großen Drei" : "Die großen Drei"}</h2>
+        <h2 id="three-h">{v.self ? "Deine großen Drei" : "Die großen Drei"}</h2>
         <span className="note">Sonne · Mond · Aszendent</span>
       </div>
       <div className="three">
-        {ROLES.map(({ key, role, from }, i) => {
-          const p = from === "planets" ? chart.planets[key] : chart.axes[key];
+        {ROLES.map(({ key, label, role }, i) => {
+          const p = key === "AC" ? chart.axes.AC : chart.planets[key];
           if (!p) return null;
-          const house = from === "planets" ? chart.planets[key].house : null;
+          const house = key === "AC" ? null : chart.planets[key].house;
           return (
             <article key={key} className="card trait rise" style={{ animationDelay: `${80 + i * 60}ms` }}>
-              <span className="role"><span className="glyph" aria-hidden="true">{glyph(key)}</span>{key === "AC" ? "Aszendent" : key} · {role}</span>
+              <span className="role"><span className="glyph" aria-hidden="true">{glyph(key)}</span>{label} · {role}</span>
               <div className="sign">
                 <span className="glyph" aria-hidden="true">{SIGN_GLYPHS[signIndex(p.sign)]}</span>
                 <div>
@@ -80,40 +93,135 @@ export function BigThree({ chart }: { chart: ChartOutput }) {
   );
 }
 
-const ELEMENT_ICON: Record<Element, typeof Flame> = { Feuer: Flame, Erde: Mountain, Luft: Wind, Wasser: Droplets };
-const ELEMENT_TEXT: Record<Element, string> = {
-  Feuer: "Antrieb und Begeisterung", Erde: "Beständigkeit und Sinn fürs Praktische",
-  Luft: "Austausch und Perspektive", Wasser: "Gefühl und Verbundenheit",
-};
-
-export function Elements({ chart }: { chart: ChartOutput }) {
-  const { elements, qualities } = balance(chart);
-  const max = Math.max(...Object.values(elements));
-  const top = ELEMENTS.filter(e => elements[e] === max);
+/** Deszendent: Gegenpol zum Aszendenten, Beginn des 7. Hauses (Partnerschaft, Begegnung). */
+export function Descendant({ chart }: { chart: ChartOutput }) {
+  const [sent, setSent] = useState(false);
+  const v = voice(chart);
+  const dc = chart.axes.DC;
+  const ac = chart.axes.AC;
+  if (!dc || !ac) return null;
+  const ruler = RULERS[dc.sign];
+  const rulerPos = ruler ? chart.planets[ruler] : undefined;
+  const inSeventh = Object.entries(chart.planets).filter(([, p]) => p.house === 7).map(([n]) => n);
+  const ask = async () => {
+    setSent(true);
+    await sendMessage(v.self
+      ? `Erkläre mir bitte meinen Deszendenten in ${dc.sign} genauer: Was zieht mich an anderen Menschen an, was suche ich in Partnern, und wie zeigt sich das in meinen Beziehungen?`
+      : `Erkläre mir bitte den Deszendenten in ${dc.sign} von ${chart.input.name ?? "dieser Person"} genauer: Was zieht diese Person an anderen an, was sucht sie in Partnern, und wie zeigt sich das in Beziehungen?`);
+  };
   return (
-    <section aria-labelledby="el-h">
-      <div className="section-head"><h2 id="el-h">Elemente-Balance</h2></div>
-      <div className="elements" role="list">
-        {ELEMENTS.map((e, i) => {
-          const Icon = ELEMENT_ICON[e];
-          const color = `var(--el-${e.toLowerCase()})`;
-          return (
-            <div className="element-row" role="listitem" key={e} aria-label={`${e}: ${elements[e]} von 10 Planeten`}>
-              <Icon aria-hidden="true" style={{ color }} />
-              <div>
-                <span className="name">{e}</span>
-                <div className="bar"><div className="fill" style={{ width: `${elements[e] * 10}%`, background: color, animationDelay: `${200 + i * 80}ms` }} /></div>
-              </div>
-              <span className="count">{elements[e]}/10</span>
+    <section className="card rise" aria-labelledby="dc-h" style={{ animationDelay: "120ms" }}>
+      <div className="section-head">
+        <h2 id="dc-h">{v.your("Deszendent")}</h2>
+        <span className="note">Begegnung · Partnerschaft</span>
+      </div>
+      <div className="dc">
+        <div className="dc-facts">
+          <div className="sign">
+            <span className="glyph" aria-hidden="true">{SIGN_GLYPHS[signIndex(dc.sign)]}</span>
+            <div>
+              <div className="sign-name">{dc.sign}</div>
+              <div className="pos">{dc.display} · Beginn von Haus 7</div>
             </div>
-          );
-        })}
+          </div>
+          <div className="keywords">{(SIGN_KEYWORDS[dc.sign] ?? []).map(k => <span className="chip" key={k}>{k}</span>)}</div>
+          {ruler && rulerPos && (
+            <div className="fact"><span className="label">Herrscher des Deszendenten</span>
+              <span className="value"><span className="glyph" aria-hidden="true">{glyph(ruler)}</span> {ruler} in {rulerPos.sign}, Haus {rulerPos.house}</span></div>
+          )}
+          <div className="fact"><span className="label">Im 7. Haus</span>
+            <span className="value">{inSeventh.length ? inSeventh.join(", ") : "keine Planeten"}</span></div>
+        </div>
+        <div className="dc-text">
+          <p>Der Deszendent liegt dem Aszendenten genau gegenüber. Der Aszendent zeigt, wie {v.subject} auf andere {v.self ? "wirkst" : "wirkt"}. Der Deszendent zeigt, <strong>was {v.subject} im Gegenüber {v.self ? "suchst" : "sucht"}</strong>: welche Menschen {v.self ? "dich" : "diese Person"} anziehen und welche Eigenschaften in Partnerschaften wichtig werden.</p>
+          <p className="hint">Oft sind es Qualitäten, die {v.subject} selbst noch weniger {v.self ? "lebst" : "lebt"}. Hier: {ac.sign} am Aszendenten, {dc.sign} am Deszendenten – {(SIGN_KEYWORDS[dc.sign] ?? []).slice(0, 2).join(" und ")} wirken im Gegenüber besonders anziehend.</p>
+          <p className="muted small">{inSeventh.length
+            ? `Planeten im 7. Haus färben Begegnungen zusätzlich: ${inSeventh.join(", ")}.`
+            : `Ohne Planeten im 7. Haus sprechen vor allem das Zeichen und sein Herrscher${ruler ? ` ${ruler}` : ""}.`}</p>
+          <button type="button" className="text-btn" onClick={() => void ask()} disabled={sent}>
+            {sent ? <Check aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
+            {sent ? "Enki erklärt es im Chat" : "Deszendent genauer erklären"}
+          </button>
+        </div>
       </div>
-      <p className="element-summary"><strong>Betont: {top.join(" & ")}</strong> – {top.map(e => ELEMENT_TEXT[e]).join(", ")}.</p>
-      <div className="qualities small muted">
-        {Object.entries(qualities).map(([q, n]) => <span className="chip" key={q}>{q} {n}</span>)}
+    </section>
+  );
+}
+
+const ELEMENT_ICON: Record<Element, typeof Flame> = { Feuer: Flame, Erde: Mountain, Luft: Wind, Wasser: Droplets };
+const ELEMENT_MEANING: Record<Element, string> = {
+  Feuer: "Antrieb, Begeisterung, Mut", Erde: "Beständigkeit, Praxis, Verlässlichkeit",
+  Luft: "Denken, Austausch, Kontakt", Wasser: "Gefühl, Intuition, Verbundenheit",
+};
+const QUALITY_MEANING: Record<(typeof QUALITIES)[number], [string, string]> = {
+  kardinal: ["Anfangen", "Impulse setzen, Neues starten"],
+  fix: ["Dranbleiben", "Bewahren, durchhalten, vertiefen"],
+  veränderlich: ["Anpassen", "Flexibel bleiben, umdenken"],
+};
+const joinDe = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`;
+
+/** „Antrieb und Begeisterung fallen dir ebenso leicht wie Gefühl und Intuition.“ */
+function strengths(top: Element[], dative: string) {
+  const phrases = top.map(e => ELEMENT_MEANING[e].split(", ").slice(0, 2).join(" und "));
+  if (phrases.length === 2) return `${phrases[0]} fallen ${dative} ebenso leicht wie ${phrases[1]}.`;
+  return `${joinDe(phrases)} fallen ${dative} leicht.`;
+}
+
+export function Balance({ chart }: { chart: ChartOutput }) {
+  const v = voice(chart);
+  const { elements, qualities } = balance(chart);
+  const maxE = Math.max(...Object.values(elements));
+  const minE = Math.min(...Object.values(elements));
+  const topE = ELEMENTS.filter(e => elements[e] === maxE);
+  const lowE = ELEMENTS.filter(e => elements[e] === minE && minE < maxE);
+  const maxQ = Math.max(...Object.values(qualities));
+  const topQ = QUALITIES.filter(q => qualities[q] === maxQ);
+  return (
+    <section className="card rise" aria-labelledby="bal-h" style={{ animationDelay: "200ms" }}>
+      <div className="section-head"><h2 id="bal-h">{v.self ? "Deine Energie-Balance" : "Energie-Balance"}</h2></div>
+      <p className="lead">Die zehn Planeten stehen in Zeichen mit unterschiedlicher Grundenergie. Wo viele stehen, schöpft {v.subject} aus dem Vollen.</p>
+      <div className="balance">
+        <div>
+          <h3>Elemente · woraus {v.subject} {v.self ? "schöpfst" : "schöpft"}</h3>
+          <div className="rows" role="list">
+            {ELEMENTS.map((e, i) => {
+              const Icon = ELEMENT_ICON[e];
+              const color = `var(--el-${e.toLowerCase()})`;
+              return (
+                <div className={`row${elements[e] === maxE ? " is-top" : ""}`} role="listitem" key={e}>
+                  <Icon aria-hidden="true" style={{ color }} />
+                  <div>
+                    <span className="name">{e}</span>
+                    <span className="meaning">{ELEMENT_MEANING[e]}</span>
+                    <div className="bar" aria-hidden="true"><div className="fill" style={{ width: `${elements[e] * 10}%`, background: color, animationDelay: `${250 + i * 80}ms` }} /></div>
+                  </div>
+                  <span className="count">{elements[e]} von 10</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="takeaway"><strong>Am stärksten: {joinDe(topE)}.</strong> {strengths(topE, v.dative)}
+            {lowE.length > 0 && <> Weniger vertreten: {joinDe(lowE)} – eher ein Lernfeld als eine Schwäche.</>}</p>
+        </div>
+        <div>
+          <h3>Handlungsweise · wie {v.subject} {v.self ? "vorgehst" : "vorgeht"}</h3>
+          <div className="rows" role="list">
+            {QUALITIES.map(q => (
+              <div className={`row${qualities[q] === maxQ ? " is-top" : ""}`} role="listitem" key={q}>
+                <span aria-hidden="true" />
+                <div>
+                  <span className="name">{QUALITY_MEANING[q][0]} <span className="muted small">({q})</span></span>
+                  <span className="meaning">{QUALITY_MEANING[q][1]}</span>
+                  <div className="bar" aria-hidden="true"><div className="fill" style={{ width: `${qualities[q] * 10}%`, background: "var(--accent)" }} /></div>
+                </div>
+                <span className="count">{qualities[q]} von 10</span>
+              </div>
+            ))}
+          </div>
+          <p className="takeaway"><strong>Am meisten: {joinDe(topQ.map(q => QUALITY_MEANING[q][0]))}.</strong> {joinDe(topQ.map(q => QUALITY_MEANING[q][1].split(", ")[0]))} {topQ.length > 1 ? "liegen" : "liegt"} {v.dative} besonders.</p>
+        </div>
       </div>
-      <p className="small muted" style={{ marginTop: 8 }}>Ungewichtete Zählung der zehn Hauptplaneten – ein Stimmungsbild, kein Messwert.</p>
+      <p className="howto">So liest du das: Gezählt werden die zehn Planeten von Sonne bis Pluto, jeder zählt gleich viel. Das ist ein Stimmungsbild, keine Messung – die Analyse im Chat gewichtet Sonne, Mond und Aszendent stärker.</p>
     </section>
   );
 }
@@ -127,9 +235,9 @@ export function WheelActions() {
 }
 
 const PARTS: { id: string; self: string; other: (n: string) => string; sub: string }[] = [
-  { id: "A", self: "Deine Horoskopdaten", other: n => `${/[sßxz]$/i.test(n) ? `${n}’` : `${n}s`} Horoskopdaten`, sub: "Was sofort auffällt" },
+  { id: "A", self: "Deine Horoskopdaten", other: n => `${genitive(n)} Horoskopdaten`, sub: "Was sofort auffällt" },
   { id: "B", self: "Wer du bist", other: n => `Wer ${n} ist`, sub: "Persönlichkeit, Gefühle, Denken" },
-  { id: "C", self: "Wie du liebst", other: n => `Wie ${n} liebt`, sub: "Nähe, Vertrauen, Intimität" },
+  { id: "C", self: "Wie du liebst", other: n => `Wie ${n} liebt`, sub: "Nähe, Deszendent, Vertrauen" },
   { id: "D", self: "Beruf und Berufung", other: () => "Beruf und Berufung", sub: "Arbeitsstil und Erfüllung" },
   { id: "E", self: "Verletzlichkeit", other: () => "Verletzlichkeit", sub: "Schutzmuster und Stolpersteine" },
   { id: "F", self: "Stärken und Wachstum", other: () => "Stärken und Wachstum", sub: "Ressourcen und Lebensthemen" },
@@ -185,26 +293,6 @@ export function DataTable({ chart }: { chart: ChartOutput }) {
         </table>
       </div>
     </details>
-  );
-}
-
-const DIRECTIONS: { id: Direction; label: string }[] = [
-  { id: "kosmos", label: "Kosmos" }, { id: "tagebuch", label: "Tagebuch" }, { id: "abzu", label: "Abzu" },
-];
-
-export function DraftSwitch({ value, onChange }: { value: Direction; onChange: (d: Direction) => void }) {
-  return (
-    <div className="draft-switch">
-      <span className="label" id="draft-label">Entwurf wählen</span>
-      <div className="segmented" role="radiogroup" aria-labelledby="draft-label">
-        {DIRECTIONS.map(d => (
-          <label key={d.id}>
-            <input type="radio" name="direction" value={d.id} checked={value === d.id} onChange={() => onChange(d.id)} />
-            {d.label}
-          </label>
-        ))}
-      </div>
-    </div>
   );
 }
 

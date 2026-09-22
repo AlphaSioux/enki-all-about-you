@@ -34,6 +34,12 @@ export const SIGN_KEYWORDS: Record<string, string[]> = {
   Fische: ["Verbundenheit", "Mitgefühl", "Imagination"],
 };
 
+// Moderne Herrscher (Skorpion: Pluto, Wassermann: Uranus, Fische: Neptun).
+export const RULERS: Record<string, string> = {
+  Widder: "Mars", Stier: "Venus", Zwillinge: "Merkur", Krebs: "Mond", Löwe: "Sonne", Jungfrau: "Merkur",
+  Waage: "Venus", Skorpion: "Pluto", Schütze: "Jupiter", Steinbock: "Saturn", Wassermann: "Uranus", Fische: "Neptun",
+};
+
 export type Element = "Feuer" | "Erde" | "Luft" | "Wasser";
 export const ELEMENTS: Element[] = ["Feuer", "Erde", "Luft", "Wasser"];
 export const QUALITIES = ["kardinal", "fix", "veränderlich"] as const;

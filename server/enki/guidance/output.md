@@ -90,7 +90,7 @@ Sonne, Aszendent, Herrscher des Aszendenten und zentrale Aspekte: Grundstruktur,
 
 ### 4. Außenwirkung und inneres Wesen
 
-Wie andere dich erleben und was innen geschützter liegt. Soziale Wirkung und Freundschaften einbeziehen, wenn Haus 11 oder entsprechende Faktoren betont sind.
+Wie andere dich erleben und was innen geschützter liegt. Soziale Wirkung und Freundschaften einbeziehen, wenn Haus 11 oder entsprechende Faktoren betont sind. Die Begegnungsachse AC–DC kurz anreißen (wie du auf andere zugehst ↔ was du im Gegenüber suchst); ausführlich folgt der Deszendent in Abschnitt 7.
 
 ### 5. Gefühlswelt und emotionale Bedürfnisse
 
@@ -105,6 +105,8 @@ Merkur, Haus und Aspekte: Entscheidungsstil, Gesprächsverhalten, Lernweise, Kon
 ### 7. Wie du liebst
 
 Venus, Mond, Mars, Haus 5, 7 und 8 sowie relevante Aspekte: Annäherung, Bindungsabsicht, Liebesstil.
+
+**Pflichtteil Deszendent:** Ein eigener Absatz mit der Zwischenüberschrift „Dein Deszendent – was dich an anderen anzieht“ (bei anderer Person mit Namen). Erkläre in Alltagssprache: DC-Zeichen und was es über Anziehung, Partnerwahl und Projektion sagt; den Gegensatz zum Aszendenten; Herrscher des DC mit Zeichen und Haus; Planeten im 7. Haus bzw. ein leeres 7. Haus. Das Widget zeigt dazu eine Deszendent-Karte; baue darauf auf, statt sie zu wiederholen.
 
 ### 8. Wie du Liebe zeigst
 

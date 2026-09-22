@@ -24,7 +24,7 @@ from .guidance.builder import chapter_guide, full_guide
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
                       SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
 
-UI_URI = "ui://enki/app-v2.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
+UI_URI = "ui://enki/app-v3.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
@@ -179,7 +179,8 @@ def create_mcp(config):
         return [ReadResourceContents(content=widget_html,
             mime_type=UI_MIME, meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
             "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
-            "openai/widgetDescription": "Zeigt das berechnete Geburtshoroskop: große Drei, Horoskop-Rad, Elemente und Kapitel zum Vertiefen. "
+            "openai/widgetDescription": "Zeigt das berechnete Geburtshoroskop: große Drei, Deszendent mit Herrscher und 7. Haus, "
+                                        "Horoskop-Rad, Energie-Balance (Elemente, Handlungsweise) und Kapitel zum Vertiefen. "
                                         "Die Datentabelle steht im Widget und muss im Chat nicht wiederholt werden."})]
 
     @server.call_tool(validate_input=False)

@@ -5,10 +5,10 @@ import "./preview-flag";
 import mock from "./mock-data.json";
 import { boot } from "./main";
 import { injectPreview } from "./bridge";
-import type { Direction, Theme } from "./types";
+import type { Theme } from "./types";
 
 const params = new URLSearchParams(window.location.search);
-boot((params.get("direction") as Direction | null) ?? "kosmos");
+boot();
 const state = (params.get("state") ?? "calculated") as keyof typeof mock;
 const entry = mock[state] as unknown as { structuredContent: never; _meta?: { chart?: never } };
 injectPreview({ output: entry.structuredContent, full: entry._meta?.chart ?? null, theme: (params.get("theme") as Theme) ?? null });

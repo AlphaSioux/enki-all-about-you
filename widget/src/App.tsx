@@ -1,84 +1,74 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useMemo, useState, type ReactElement } from "react";
-import type { ChartOutput, Direction } from "./types";
-import { connect, loadWidgetState, saveWidgetState, type HostSnapshot } from "./bridge";
-import { SIGNS, signIndex, wheelData } from "./astro";
+import { useEffect, useMemo, useState } from "react";
+import type { ChartOutput } from "./types";
+import { connect, type HostSnapshot } from "./bridge";
+import { wheelData } from "./astro";
 import { Wheel, WheelLegend } from "./components/Wheel";
-import { BigThree, Chapters, DataTable, DraftSwitch, Elements, Footer, Hero, Person, WheelActions } from "./components/Sections";
+import { Balance, BigThree, Chapters, DataTable, Descendant, Footer, Hero, Person, WheelActions } from "./components/Sections";
 import { PlaceChoice, Welcome } from "./components/Welcome";
 
-const DIRECTIONS: Direction[] = ["kosmos", "tagebuch", "abzu"];
 const prefersDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
 
-export function App({ initialDirection }: { initialDirection?: Direction }) {
+export function App() {
   const [host, setHost] = useState<HostSnapshot>({ output: null, full: null, theme: null, error: false });
-  const [direction, setDirection] = useState<Direction>(() => {
-    const saved = loadWidgetState<Direction>("direction");
-    return initialDirection ?? (saved && DIRECTIONS.includes(saved) ? saved : "kosmos");
-  });
   useEffect(() => connect(setHost), []);
 
   const theme = host.theme ?? (prefersDark() ? "dark" : "light");
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.dataset.direction = direction;
-    root.style.colorScheme = theme;
-  }, [theme, direction]);
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
 
-  const choose = (d: Direction) => { setDirection(d); saveWidgetState("direction", d); };
-  const switcher = <DraftSwitch value={direction} onChange={choose} />;
   const output = host.output;
-
   if (host.error) {
     return (
       <main className="enki">
         <Hero />
         <section className="card" role="status"><h2>Das hat nicht geklappt</h2><p className="muted" style={{ marginTop: 8 }}>Die Berechnung konnte nicht abgeschlossen werden. Den Hinweis findest du im Chat.</p></section>
-        <Footer>{switcher}</Footer>
+        <Footer />
       </main>
     );
   }
   if (output?.status === "needs_place_choice") {
-    return <main className="enki"><Hero /><PlaceChoice candidates={output.candidates} /><Footer>{switcher}</Footer></main>;
+    return <main className="enki"><Hero /><PlaceChoice candidates={output.candidates} /><Footer /></main>;
   }
-  if (output?.status === "calculated") return <ChartView chart={output} host={host} switcher={switcher} />;
-  return <main className="enki"><Hero full /><Welcome /><Footer>{switcher}</Footer></main>;
+  if (output?.status === "calculated") return <ChartView chart={output} host={host} />;
+  return <main className="enki"><Hero /><Welcome /><Footer /></main>;
 }
 
-function ChartView({ chart, host, switcher }: { chart: ChartOutput; host: HostSnapshot; switcher: ReactElement }) {
+function ChartView({ chart, host }: { chart: ChartOutput; host: HostSnapshot }) {
   const data = useMemo(() => wheelData(chart, host.full), [chart, host.full]);
   const label = useMemo(() => {
     const ac = chart.axes.AC, mc = chart.axes.MC;
     const planets = Object.entries(chart.planets).slice(0, 10).map(([n, p]) => `${n} ${p.sign} ${p.display}, Haus ${p.house}${p.retrograde ? ", rückläufig" : ""}`);
     return `Aszendent ${ac.sign} ${ac.display}, MC ${mc.sign} ${mc.display}. ${planets.join("; ")}. Tabelle mit allen Werten unter „Alle Positionen“.`;
   }, [chart]);
-  const acSign = SIGNS[signIndex(chart.axes.AC.sign)];
 
   return (
     <main className="enki">
       <Hero />
       <Person chart={chart} />
       <BigThree chart={chart} />
+      <Descendant chart={chart} />
       <section className="card rise" aria-labelledby="wheel-h" style={{ animationDelay: "160ms" }}>
         <div className="section-head">
           <h2 id="wheel-h">{chart.perspective === "self" ? "Dein Horoskop-Rad" : "Horoskop-Rad"}</h2>
           <WheelActions />
         </div>
-        <div className="chart-grid">
-          <div className="wheel-wrap">
-            <Wheel data={data} aspects={host.full?.aspects ?? chart.aspects} label={label} />
-            <WheelLegend />
-          </div>
-          <Elements chart={chart} />
+        <div className="wheel-wrap">
+          <Wheel data={data} aspects={host.full?.aspects ?? chart.aspects} label={label} />
+          <WheelLegend />
         </div>
-        <p className="small muted" style={{ marginTop: 16 }}>Aszendent {acSign} links · Häuser nach Placidus · Linien zeigen die engsten Aspekte.</p>
+        <p className="small muted" style={{ marginTop: 16, textAlign: "center" }}>
+          Aszendent links, Deszendent rechts, MC oben · Häuser nach Placidus · Linien zeigen die Aspekte der Planeten.
+        </p>
       </section>
-      <section className="card rise" style={{ animationDelay: "220ms" }}>
+      <Balance chart={chart} />
+      <section className="card rise" style={{ animationDelay: "240ms" }}>
         <Chapters perspective={chart.perspective} name={chart.input.name} />
       </section>
       <DataTable chart={chart} />
-      <Footer chart={chart}>{switcher}</Footer>
+      <Footer chart={chart} />
     </main>
   );
 }
