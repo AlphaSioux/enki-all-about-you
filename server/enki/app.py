@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Streamable HTTP mit expliziten MCP-Verträgen und datensparsamen Logs."""
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime
+import logging
+import logging.config
+from pathlib import Path
+
+from mcp import types
+from mcp.server.lowlevel import Server
+from mcp.server.lowlevel.helper_types import ReadResourceContents
+from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+from pydantic import TypeAdapter, ValidationError
+from starlette.applications import Starlette
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
+
+from .config import Config
+from .engine import astro
+from .engine.runtime import initialize
+from .geo.search import PlaceIndex
+from .guidance.builder import chapter_guide, full_guide
+from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, OpenOutput,
+                      SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput)
+
+UI_URI = "ui://enki/app-v1.html"
+UI_MIME = "text/html;profile=mcp-app"
+LOGGER = logging.getLogger("enki.subject")
+INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
+          "calculate_chart": ChartInput, "get_chapter_guide": ChapterInput}
+OUTPUTS = {"enki_open": OpenOutput, "search_places": SearchOutput,
+           "calculate_chart": ChartOutput | ChoiceOutput, "get_chapter_guide": ChapterOutput}
+
+
+def configure_logging(level):
+    # Auch SDK-Debug-/HTTP-Access-Logs können komplette Anfragen oder Secrets enthalten.
+    logging.config.dictConfig({"version": 1, "disable_existing_loggers": True,
+        "handlers": {"discard": {"class": "logging.NullHandler"},
+                     "subject": {"class": "logging.StreamHandler", "formatter": "safe"}},
+        "formatters": {"safe": {"format": "%(message)s"}},
+        "root": {"handlers": ["discard"], "level": "CRITICAL"},
+        "loggers": {"enki.subject": {"handlers": ["subject"], "level": level.upper(), "propagate": False}}})
+
+
+def definitions():
+    descriptions = {
+        "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
+        "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
+        "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach nach dem gelieferten Enki-Leitfaden analysieren.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
+        "get_chapter_guide": ("Kapitel vertiefen", "Liefert den Enki-Leitfaden für Teil A bis I zur Vertiefung eines bereits berechneten Horoskops.", "Leitfaden wird geladen …", "Kapitel-Leitfaden ist bereit."),
+    }
+    result = []
+    for name, (title, description, invoking, invoked) in descriptions.items():
+        meta = {"openai/toolInvocation/invoking": invoking, "openai/toolInvocation/invoked": invoked,
+                "securitySchemes": [{"type": "noauth"}]}
+        if name in {"enki_open", "calculate_chart"}:
+            meta.update({"ui": {"resourceUri": UI_URI}, "openai/outputTemplate": UI_URI})
+        if name == "search_places":
+            meta.update({"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": True})
+        input_schema = INPUTS[name].model_json_schema()
+        output_schema = TypeAdapter(OUTPUTS[name]).json_schema()
+        output_schema["type"] = "object"
+        result.append(types.Tool(name=name, title=title, description=description,
+            inputSchema=input_schema, outputSchema=output_schema,
+            annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False,
+                                              destructiveHint=False, idempotentHint=True),
+            _meta=meta, securitySchemes=[{"type": "noauth"}]))
+    return result
+
+
+def result(data, text, **meta):
+    return types.CallToolResult(structuredContent=data, content=[types.TextContent(type="text", text=text)],
+                                _meta=meta or None)
+
+
+def error(message):
+    return types.CallToolResult(isError=True, content=[types.TextContent(type="text", text=message)])
+
+
+def position(longitude):
+    # Nur Anzeige gerundet, die Rechenwerte selbst bleiben unverändert.
+    minutes = int(round((longitude % 360) * 60)) % (360 * 60)
+    sign, rest = divmod(minutes, 30 * 60)
+    degree, minute = divmod(rest, 60)
+    return {"sign": astro.SIGNS[sign], "display": f"{degree:02d}°{minute:02d}′"}
+
+
+async def calculate_chart(args, index):
+    try:
+        datetime.fromisoformat(args.date + "T" + args.time)
+    except ValueError:
+        return error("Ungültiges Datum oder ungültige Uhrzeit. Bitte YYYY-MM-DD und HH:MM[:SS] verwenden.")
+    payload = args.model_dump(exclude_none=True, exclude={"name", "place_query", "place_id", "perspective"})
+    assumption, alternatives = None, []
+    place_label = "Angegebene Koordinaten"
+    selected = None
+    if args.place_query is not None:
+        selected, alternatives = await asyncio.to_thread(index.resolve, args.place_query)
+        if selected is None:
+            if not alternatives:
+                message = "Kein passender Ort gefunden. Bitte Ortsnamen präzisieren oder bestätigte Koordinaten und IANA-Zeitzone angeben."
+            else:
+                message = ("Es wurden nur ähnliche Treffer gefunden, kein exakter Ortsname. "
+                           if all(p["match"] == "similar" for p in alternatives) else "Der Ortsname ist mehrdeutig. ")
+                message += "Bitte einen Kandidaten bestätigen lassen und calculate_chart mit dessen place_id aufrufen."
+            return result(ChoiceOutput(candidates=alternatives, perspective=args.perspective).model_dump(), message)
+    elif args.place_id is not None:
+        selected = await asyncio.to_thread(index.get_by_id, args.place_id)
+        if selected is None:
+            return error("Unbekannte GeoNames-ID. Bitte den Ort erneut suchen und eine gültige place_id auswählen.")
+    if selected is not None:
+        payload.update({key: selected[key] for key in ("lat", "lon", "timezone")})
+        place_label = f"{selected['name']}, {selected['region']}, {selected['country_name']} ({selected['country_code']})"
+        assumption = "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort."
+    full = await asyncio.to_thread(astro.calculate, payload)
+    warnings = list(full["warnings"])
+    if assumption:
+        warnings.append(assumption)
+    planets = {name: {**position(p["longitude"]), "house": p["house"], "retrograde": p["retrograde"]}
+               for name, p in full["planets"].items()}
+    axes = {name: position(p["longitude"]) for name, p in full["axes"].items()}
+    compact = ChartOutput(input={"name": args.name, "date": args.date, "time": args.time,
+        "time_quality": args.time_quality, "place": place_label, "timezone": payload["timezone"],
+        "utc": full["utc"], "assumption": assumption, "discarded_alternatives": alternatives},
+        perspective=args.perspective, planets=planets, axes=axes,
+        cusps=[position(c) for c in full["cusps"]],
+        aspects=[{k: a[k] for k in ("a", "b", "aspect", "orb_deg")} for a in full["aspects"][:20]],
+        warnings=warnings).model_dump()
+    lines = ["# Berechnete Horoskopdaten", "Tropisch · geozentrisch · Placidus · "
+             + ("wahrer" if args.node_mode == "true" else "mittlerer") + " Mondknoten · mittlere Lilith",
+             "| Faktor | Zeichen | Grad | Haus | Rückläufig |", "|---|---|---|---|---|"]
+    lines += [f"| {n} | {p['sign']} | {p['display']} | {p['house']} | {'Ja' if p['retrograde'] else 'Nein'} |"
+              for n, p in planets.items()]
+    lines += [f"{n}: {p['display']} {p['sign']}" for n, p in axes.items()]
+    lines += warnings
+    return result(compact, "\n".join(lines) + "\n\n" + full_guide(args.perspective), chart=full)
+
+
+def create_mcp(config):
+    server = Server("Enki – All about You", version="0.1.0", instructions=(
+        "Enki ist ein deutschsprachiger Mentor für astrologische Persönlichkeitsanalysen. "
+        "Zuerst calculate_chart ausführen, bei Mehrdeutigkeit die Ortswahl klären. "
+        "Nach needs_place_choice den gewählten Kandidaten mit seiner place_id an calculate_chart übergeben. "
+        "Dann anhand des vollständigen Leitfadens analysieren; Kapitel mit get_chapter_guide vertiefen. "
+        "Keine Berechnung oder fehlenden Daten erfinden."))
+    index = PlaceIndex(config.geo_path)
+
+    @server.list_tools()
+    async def list_tools():
+        return definitions()
+
+    @server.list_resources()
+    async def list_resources():
+        return [types.Resource(uri=UI_URI, name="Enki-Datenkarte", description="Vorläufige Horoskopdaten als Tabelle.", mimeType=UI_MIME)]
+
+    @server.read_resource()
+    async def read_resource(uri):
+        if str(uri) != UI_URI:
+            raise ValueError("Unbekannte UI-Ressource.")
+        return [ReadResourceContents(content=(Path(__file__).parent / "widget/placeholder.html").read_text("utf-8"),
+            mime_type=UI_MIME, meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
+            "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
+            "openai/widgetDescription": "Zeigt berechnete Enki-Horoskopdaten."})]
+
+    @server.call_tool(validate_input=False)
+    async def call_tool(name, arguments):
+        metadata = server.request_context.meta
+        supplied = metadata.model_dump() if metadata is not None else {}
+        LOGGER.info("openai/subject vorhanden: %s", "ja" if "openai/subject" in supplied else "nein")
+        try:
+            if name not in INPUTS:
+                return error("Unbekanntes Werkzeug.")
+            args = INPUTS[name].model_validate(arguments)
+            if name == "enki_open":
+                response = result(OpenOutput().model_dump(), "Enki ist bereit. Bitte Geburtsdatum, Uhrzeit und Ort angeben.")
+            elif name == "search_places":
+                candidates = await asyncio.to_thread(index.search, args.query, args.limit)
+                message = f"{len(candidates)} Ortskandidaten gefunden."
+                if candidates and all(p["match"] == "similar" for p in candidates):
+                    message += " Nur ähnliche Treffer, kein exakter Ortsname; den gewünschten Kandidaten bestätigen lassen."
+                elif any(p["match"] == "similar" for p in candidates):
+                    message += " Zusätzlich zu exakten Treffern sind ähnliche Kandidaten mit match=similar gekennzeichnet."
+                response = result(SearchOutput(candidates=candidates).model_dump(), message)
+            elif name == "get_chapter_guide":
+                guide = chapter_guide(args.part)
+                response = result(ChapterOutput(part=args.part, guide=guide).model_dump(), guide)
+            else:
+                response = await calculate_chart(args, index)
+            if not response.isError:
+                TypeAdapter(OUTPUTS[name]).validate_python(response.structuredContent)
+            return response
+        except ValidationError:
+            return error("Ungültige Eingaben. Bitte Pflichtfelder, Datentypen und erlaubte Werte prüfen. Genau eine Ortsangabe nötig: place_query, place_id oder lat, lon und timezone zusammen. time_quality: exact/approximate; node_mode: true/mean; perspective: unknown/self/other; fold: 0/1; Teil: A–I.")
+        except ValueError as exc:
+            message = str(exc)
+            prefixes = ("Benötigt:", "Ungültige Koordinate", "time_quality muss", "node_mode muss",
+                        "fold muss", "Lokale Uhrzeit ohne", "IANA-Zeitzone fehlt", "Diese lokale Uhrzeit",
+                        "Doppelte Uhrzeit", "Dieses Paket unterstützt", "Placidus in dieser")
+            return error(message if message.startswith(prefixes) else
+                         "Ungültige Eingaben. Bitte Datum, Uhrzeit und IANA-Zeitzone prüfen.")
+        except Exception:
+            return error("Berechnung oder Offline-Datenzugriff fehlgeschlagen. Bitte Serverkonfiguration und Ephemeriden prüfen. Keine Ersatzberechnung ausgeführt.")
+
+    return server
+
+
+def create_app():
+    config = Config.from_env()
+    server = create_mcp(config)
+    manager = StreamableHTTPSessionManager(server, json_response=True, stateless=True)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        await asyncio.to_thread(initialize, config.ephe_path, config.manifest_path)
+        await asyncio.to_thread(PlaceIndex(config.geo_path).verify)
+        async with manager.run():
+            yield
+
+    async def health(request):
+        return PlainTextResponse("ok")
+
+    # ASGI-Objekt statt Request-Handler; kein Mount und damit keine Slash-Umleitung.
+    class Endpoint:
+        async def __call__(self, scope, receive, send):
+            await manager.handle_request(scope, receive, send)
+
+    return Starlette(routes=[Route("/healthz", health, methods=["GET"]),
+        Route("/mcp/" + config.secret, Endpoint(), methods=["GET", "POST", "DELETE"])], lifespan=lifespan)
+
+
+def main():
+    import uvicorn
+    try:
+        config = Config.from_env()
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
+    configure_logging(config.log_level)
+    uvicorn.run(create_app(), host="0.0.0.0", port=8000, access_log=False, log_config=None)
+
+
+if __name__ == "__main__":
+    main()

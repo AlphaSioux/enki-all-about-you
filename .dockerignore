@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+.git
+.env
+.env.*
+!.env.example
+.venv
+data
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+AUFTRAG.md

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enki-server"
+version = "0.1.0"
+description = "Enki – astrologischer Rechenkern und MCP-Server"
+requires-python = ">=3.13,<3.14"
+dependencies = ["mcp==1.26.0", "uvicorn==0.41.0", "tzdata==2025.3", "pydantic==2.13.4", "starlette==1.0.1", "jsonschema==4.26.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.0.2"]
+
+[tool.setuptools.packages.find]
+include = ["enki*"]
+
+[tool.setuptools.package-data]
+enki = ["guidance/*.md", "widget/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

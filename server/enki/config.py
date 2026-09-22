@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Konfiguration ohne implizites Laden oder Schreiben von Secrets."""
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+
+
+@dataclass(frozen=True)
+class Config:
+    secret: str
+    ephe_path: Path
+    manifest_path: Path
+    geo_path: Path
+    log_level: str = "info"
+
+    @classmethod
+    def from_env(cls):
+        secret = os.environ.get("ENKI_URL_SECRET", "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{24,}", secret):
+            raise RuntimeError("ENKI_URL_SECRET fehlt oder ist ungültig: mindestens 24 URL-sichere Zeichen erforderlich.")
+        level = os.environ.get("LOG_LEVEL", "info").lower()
+        if level not in {"debug", "info", "warning", "error", "critical"}:
+            raise RuntimeError("LOG_LEVEL muss debug, info, warning, error oder critical sein.")
+        return cls(secret, Path(os.environ.get("ENKI_EPHE_PATH", "/app/ephe")),
+                   Path(os.environ.get("ENKI_EPHE_MANIFEST", "/app/dependencies.sha256.json")),
+                   Path(os.environ.get("ENKI_GEO_PATH", "/app/geo/places.sqlite")), level)

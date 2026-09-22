@@ -1,0 +1,110 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enki – Horoskopdaten</title>
+  <style>
+    :root { color-scheme: dark light; --surface: #151719; --text: #f4f4f5; --line: #71717a; }
+    @media (prefers-color-scheme: light) { :root { --surface: #ffffff; --text: #18181b; --line: #71717a; } }
+    :root[data-theme="dark"] { color-scheme: dark; --surface: #151719; --text: #f4f4f5; --line: #71717a; }
+    :root[data-theme="light"] { color-scheme: light; --surface: #ffffff; --text: #18181b; --line: #71717a; }
+    body { margin: 0; padding: 16px; background: var(--surface); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    h1 { font-size: 24px; margin: 0 0 16px; }
+    p { overflow-wrap: anywhere; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    caption { text-align: left; font-weight: bold; padding: 8px 0; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Enki · Horoskopdaten</h1>
+    <p id="summary" role="status">Bereit für Geburtsdatum, Uhrzeit und Ort.</p>
+    <p id="notice"></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Horoskopdaten, horizontal scrollbar">
+      <table id="chart" hidden>
+        <caption>Planeten, Punkte und Achsen</caption>
+        <thead><tr><th scope="col">Faktor</th><th scope="col">Zeichen</th><th scope="col">Grad</th><th scope="col">Haus</th><th scope="col">Rückläufig</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p>Ortsdaten: GeoNames · CC BY 4.0</p>
+  </main>
+  <script>
+    (() => {
+      const summary = document.getElementById("summary");
+      const notice = document.getElementById("notice");
+      const rows = document.getElementById("rows");
+      const chart = document.getElementById("chart");
+      let bridgeResultReceived = false;
+      const initId = "enki-initialize";
+      let hostOrigin = "*";
+
+      function theme(value) {
+        if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
+      }
+      function render(data) {
+        if (!data) return;
+        rows.replaceChildren();
+        chart.hidden = true;
+        notice.textContent = "";
+        if (data.status === "needs_place_choice") {
+          summary.textContent = "Bitte den Geburtsort im Chat genauer auswählen.";
+          notice.textContent = (data.candidates || []).map(p => `${p.name}, ${p.region}, ${p.country_name}`).join(" · ");
+          return;
+        }
+        if (data.status !== "calculated") {
+          summary.textContent = "Bereit für Geburtsdatum, Uhrzeit und Ort.";
+          return;
+        }
+        const input = data.input;
+        summary.textContent = `${input.name || "Horoskop"} · ${input.date} · ${input.time} · ${input.place} · ${input.timezone}`;
+        notice.textContent = (data.warnings || []).join(" ");
+        for (const [name, p] of Object.entries({...data.planets, ...data.axes})) {
+          const tr = document.createElement("tr");
+          const values = [name, p.sign, p.display, p.house ?? "–", typeof p.retrograde === "boolean" ? (p.retrograde ? "Ja" : "Nein") : "–"];
+          for (const [index, value] of values.entries()) {
+            const cell = document.createElement(index === 0 ? "th" : "td");
+            if (index === 0) cell.scope = "row";
+            cell.textContent = String(value);
+            tr.appendChild(cell);
+          }
+          rows.appendChild(tr);
+        }
+        chart.hidden = false;
+      }
+      function post(message) { window.parent.postMessage({jsonrpc: "2.0", ...message}, hostOrigin); }
+      window.addEventListener("message", event => {
+        if (event.source !== window.parent || !event.data || event.data.jsonrpc !== "2.0") return;
+        if (hostOrigin !== "*" && event.origin !== hostOrigin) return;
+        const message = event.data;
+        if (message.id === initId && message.result) {
+          if (event.origin !== "null") hostOrigin = event.origin;
+          theme(message.result.hostContext?.theme);
+          post({method: "ui/notifications/initialized", params: {}});
+        } else if (message.method === "ui/notifications/tool-result") {
+          bridgeResultReceived = true;
+          if (message.params?.isError) {
+            rows.replaceChildren(); chart.hidden = true; notice.textContent = "";
+            summary.textContent = "Die Berechnung konnte nicht abgeschlossen werden. Bitte den Hinweis im Chat beachten.";
+          } else render(message.params?.structuredContent);
+        } else if (message.method === "ui/notifications/host-context-changed") {
+          theme(message.params?.theme);
+        }
+      });
+      function fallback() {
+        theme(window.openai?.theme);
+        if (!bridgeResultReceived) render(window.openai?.toolOutput);
+      }
+      window.addEventListener("openai:set_globals", fallback);
+      fallback();
+      if (window.parent !== window) post({id: initId, method: "ui/initialize", params: {
+        appInfo: {name: "Enki-Datenkarte", version: "0.1.0"}, appCapabilities: {}, protocolVersion: "2026-01-26"
+      }});
+    })();
+  </script>
+</body>
+</html>
