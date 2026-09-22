@@ -50,10 +50,13 @@ export type ToolOutput = ChartOutput | ChoiceOutput | EmptyOutput | MenuOutput;
 
 /** Vollständiges Rechenergebnis aus _meta.chart (nur Felder, die das Widget nutzt). */
 export interface FullChart {
-  planets: Record<string, { longitude: number; house: number; retrograde: boolean }>;
+  planets: Record<string, { longitude: number; latitude?: number; house: number; retrograde: boolean }>;
   cusps: number[];
   axes: Record<string, { longitude: number }>;
   aspects: Aspect[];
+  /** Für die 3D-Ansicht: Zeitpunkt und Ort der Geburt. */
+  jd_ut1?: number;
+  input?: { lat?: number; lon?: number };
 }
 
 export type Theme = "light" | "dark";

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from mcp.shared.memory import create_connected_server_and_client_session
-from enki.app import UI_URI, create_mcp
+from enki.app import SKY_URI, UI_URI, create_mcp
 from tests.support import REFERENCE, scratch_dir, test_config
 from tests.test_place_contracts import engine_result, with_place_client
 
@@ -57,6 +57,32 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("C", data["remaining"])
                 self.assertEqual(len(data["written"]) + len(data["remaining"]), 9)
                 self.assertIn("Kapitelauswahl angezeigt", menu.content[0].text)
+
+    @with_place_client
+    async def test_sky_tool_returns_chart_without_guide(self):
+        with patch("enki.app.astro.calculate", side_effect=engine_result):
+            response = await self.client.call_tool("open_sky_3d", {
+                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "Wien", "perspective": "self"})
+        self.assertFalse(response.isError, response.content)
+        self.assertEqual(response.structuredContent["status"], "calculated")
+        text = response.content[0].text
+        self.assertIn("3D-Ansicht", text)
+        self.assertNotIn("HERZLICH-KLAR", text)  # kein vollständiger Leitfaden
+        self.assertIn("chart", response.meta)
+
+    async def test_sky_resource_is_served_and_linked(self):
+        with scratch_dir() as folder:
+            sky = folder / "enki-sky.html"
+            sky.write_text("<!doctype html><title>Enki 3D Test</title>", "utf-8")
+            config = replace(test_config(), sky_path=sky)
+            async with create_connected_server_and_client_session(create_mcp(config)) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                uri = tools["open_sky_3d"].meta["ui"]["resourceUri"]
+                self.assertEqual(uri, SKY_URI)
+                resource = await client.read_resource(SKY_URI)
+                listing = await client.list_resources()
+        self.assertIn("Enki 3D Test", resource.contents[0].text)
+        self.assertIn(SKY_URI, [str(r.uri) for r in listing.resources])
 
     async def test_tool_descriptions_follow_chapter_flow(self):
         with scratch_dir():

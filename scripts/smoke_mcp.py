@@ -18,7 +18,7 @@ async def smoke(*, http_client=None):
             await client.initialize()
             tools = await client.list_tools()
             names = {tool.name for tool in tools.tools}
-            assert names == {"enki_open", "search_places", "calculate_chart", "get_chapter_guide", "show_chapter_menu"}
+            assert names == {"enki_open", "search_places", "calculate_chart", "open_sky_3d", "get_chapter_guide", "show_chapter_menu"}
             print("Tools:", ", ".join(sorted(names)))
             output = await client.call_tool("calculate_chart", {"date": "1988-09-06", "time": "14:30",
                 "lat": 48.2082, "lon": 16.3738, "timezone": "Europe/Vienna", "perspective": "self"})

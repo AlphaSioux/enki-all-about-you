@@ -85,6 +85,10 @@ strong { font-weight: 600; }
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast); }
 .icon-btn:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--elev-raised-hover); }
 .icon-btn:active { transform: translateY(1px); box-shadow: var(--elev-pressed); }
+.icon-btn:disabled { opacity: 0.7; cursor: default; transform: none; }
+.icon-btn.accent { border-color: var(--hairline); color: var(--accent-strong); }
+.icon-btn.accent svg { color: var(--accent); }
+.wheel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .icon-btn svg { width: 16px; height: 16px; }
 
 /* ── Elemente und Handlungsweise ── */

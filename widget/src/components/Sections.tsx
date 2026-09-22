@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Sparkles, Wind } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Orbit, Sparkles, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
 import type { ChartOutput, Perspective } from "../types";
 import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
@@ -258,11 +258,23 @@ export function Balance({ chart }: { chart: ChartOutput }) {
   );
 }
 
-export function WheelActions() {
+export function WheelActions({ chart }: { chart: ChartOutput }) {
+  const [sent, setSent] = useState(false);
+  const open3d = async () => {
+    setSent(true);
+    await sendMessage(chart.perspective === "other" && chart.input.name
+      ? `Zeig mir den Geburtshimmel von ${chart.input.name} in 3D.`
+      : "Zeig mir meinen Geburtshimmel in 3D.");
+  };
   return (
-    <button type="button" className="icon-btn" onClick={() => void requestFullscreen()}>
-      <Maximize2 aria-hidden="true" />Vollbild
-    </button>
+    <div className="wheel-actions">
+      <button type="button" className="icon-btn" onClick={() => void requestFullscreen()}>
+        <Maximize2 aria-hidden="true" />Vollbild
+      </button>
+      <button type="button" className="icon-btn accent" onClick={() => void open3d()} disabled={sent}>
+        {sent ? <Check aria-hidden="true" /> : <Orbit aria-hidden="true" />}{sent ? "Enki öffnet sie" : "In 3D erleben"}
+      </button>
+    </div>
   );
 }
 

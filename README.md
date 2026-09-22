@@ -78,6 +78,17 @@ Die Tests sind auch mit `unittest` kompatibel. Ohne Linux/Python 3.13 und das mi
 - Das Image läuft als Nicht-root-Nutzer mit dem unveränderten Linux-amd64-cp313-Wheel aus `vorlage/`; dessen Installation verlangt den hinterlegten SHA-256. Für andere Architekturen wird Docker-amd64-Emulation benötigt. Der Paketcode installiert niemals ein Ersatz-Wheel.
 - Initialisierung und sämtliche Swiss-Ephemeris-Aufrufe laufen auf einem festen Worker-Thread mit gemeinsamem Lock. Das schützt auch den unter Linux möglichen threadlokalen Ephemeridenzustand. Die Rechenmathematik bleibt unverändert; `python scripts/check_engine_port.py` prüft dies gegen die Vorlage.
 
+## Himmelsdaten für die 3D-Ansicht
+
+`open_sky_3d` öffnet den Geburtshimmel als eigene Vollbild-Ansicht (`ui://enki/sky-v1.html`): echte Sterne bis zur 6. Größenklasse, Sternbildlinien, das Horoskop als Astrolabium in der Ekliptikebene, die Planeten an ihren berechneten Positionen und der Horizont des Geburtsorts. Die Positionen stammen wie im 2D-Rad ausschließlich aus dem Rechenergebnis.
+
+Die Sterndaten liegen als `widget/assets/sky.json` im Repository (5044 Sterne, 89 Sternbilder, rund 124 KB). Erzeugt wurden sie mit `node tools/build-sky.mjs <rohdaten-ordner>` aus:
+
+- `stars.6.json` – HYG-Datenbank über [d3-celestial](https://github.com/ofrohn/d3-celestial), **CC BY-SA 4.0**
+- `constellations.lines.json`, `constellations.json` (inkl. deutscher Namen) – d3-celestial, **BSD-3-Clause**
+
+Tierkreiszeichen und Sternbilder sind um etwa 24° gegeneinander verschoben (Präzession). Die 3D-Ansicht zeigt beides und erklärt den Unterschied ausdrücklich.
+
 ## Ortsdaten und Herkunft
 
 Die Ortssuche nutzt [GeoNames](https://download.geonames.org/export/dump/) (`cities500.zip`, `admin1CodesASCII.txt`, `countryInfo.txt`), lizenziert unter **CC BY 4.0**. Änderungen: Normalisierung der Namen und Aufbau eines SQLite-FTS5-Indexes. Länder- und Regionsbezeichnungen entsprechen GeoNames; deutsche Alternativnamen werden durchsucht.

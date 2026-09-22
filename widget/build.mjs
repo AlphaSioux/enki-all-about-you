@@ -37,13 +37,18 @@ const page = ({ js, css }, title) => `<!doctype html>
 `;
 
 const production = page(await bundle("src/main.tsx"), "Enki – All about You");
+const sky = page(await bundle("src/sky.tsx"), "Enki – Himmel in 3D");
 // Vorschaudaten (echte Geburtsdaten) dürfen nie im ausgelieferten Widget landen.
 const mock = JSON.parse(await readFile(new URL("./src/mock-data.json", import.meta.url), "utf8"));
 for (const marker of [mock.calculated.structuredContent.input.date, mock.calculated.structuredContent.input.utc]) {
-  if (production.includes(marker)) throw new Error("Abbruch: Vorschaudaten im Produktions-Widget gefunden.");
+  for (const [name, html] of [["Widget", production], ["3D-Ansicht", sky]]) {
+    if (html.includes(marker)) throw new Error(`Abbruch: Vorschaudaten in der ausgelieferten ${name} gefunden.`);
+  }
 }
 await writeFile(new URL("enki-widget.html", OUT), production);
+await writeFile(new URL("enki-sky.html", OUT), sky);
 await writeFile(new URL("preview.html", OUT), page(await bundle("src/preview.tsx"), "Enki – Vorschau"));
+await writeFile(new URL("sky-preview.html", OUT), page(await bundle("src/sky-preview.tsx"), "Enki – 3D-Vorschau"));
 
 const frames = ["dark", "light"].map(theme =>
   `<figure><figcaption>Kosmos · ${theme === "dark" ? "dunkel" : "hell"}</figcaption>` +
@@ -57,5 +62,6 @@ figure{margin:0}figcaption{margin-bottom:6px;text-transform:capitalize}iframe{wi
 <script>const s=new URLSearchParams(location.search).get("state")||"calculated";document.querySelectorAll("iframe").forEach(f=>f.src=f.src.replace("STATE",s));</script>
 </body></html>`);
 
-const kb = Buffer.byteLength(production) / 1024;
-console.log(`Widget gebaut: dist/enki-widget.html (${kb.toFixed(0)} KB), Vorschau: dist/preview.html, Galerie: dist/gallery.html`);
+const kb = (text) => (Buffer.byteLength(text) / 1024).toFixed(0);
+console.log(`Widget gebaut: dist/enki-widget.html (${kb(production)} KB), 3D-Ansicht: dist/enki-sky.html (${kb(sky)} KB), `
+  + "Vorschau: dist/preview.html und dist/sky-preview.html, Galerie: dist/gallery.html");

@@ -28,6 +28,7 @@ COPY LICENSE /app/LICENSE
 COPY vorlage/quellen/ /app/licenses/
 RUN python -m enki.geo.build_index /app/geo
 COPY --from=widget /widget/dist/enki-widget.html /app/widget/enki-widget.html
+COPY --from=widget /widget/dist/enki-sky.html /app/widget/enki-sky.html
 RUN useradd --uid 10001 --create-home enki
 USER enki
 EXPOSE 8000

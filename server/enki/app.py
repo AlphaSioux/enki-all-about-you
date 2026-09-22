@@ -25,14 +25,15 @@ from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, MenuInpu
                       SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput, MenuOutput)
 from .session import PARTS, remember, written
 
-UI_URI = "ui://enki/app-v6.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
+UI_URI = "ui://enki/app-v7.html"
+SKY_URI = "ui://enki/sky-v1.html"  # Bei inkompatiblen Widget-Änderungen hochzählen (Cache-Schlüssel).
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
-INPUTS = {"enki_open": OpenInput, "search_places": SearchInput,
-          "calculate_chart": ChartInput, "get_chapter_guide": ChapterInput, "show_chapter_menu": MenuInput}
+INPUTS = {"enki_open": OpenInput, "search_places": SearchInput, "calculate_chart": ChartInput,
+          "open_sky_3d": ChartInput, "get_chapter_guide": ChapterInput, "show_chapter_menu": MenuInput}
 OUTPUTS = {"enki_open": OpenOutput, "search_places": SearchOutput,
-           "calculate_chart": ChartOutput | ChoiceOutput, "get_chapter_guide": ChapterOutput,
-           "show_chapter_menu": MenuOutput}
+           "calculate_chart": ChartOutput | ChoiceOutput, "open_sky_3d": ChartOutput | ChoiceOutput,
+           "get_chapter_guide": ChapterOutput, "show_chapter_menu": MenuOutput}
 
 
 def configure_logging(level):
@@ -50,6 +51,7 @@ def definitions():
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
         "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
         "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
+        "open_sky_3d": ("Himmel in 3D öffnen", "Öffnet den Geburtshimmel als 3D-Ansicht: Sternenkugel mit echten Sternbildern, das Horoskop als goldenes Astrolabium, Planeten und der Horizont des Geburtsorts. Dieselben Geburtsdaten wie bei calculate_chart angeben. Danach nur ein bis zwei Sätze schreiben, keine Analyse.", "3D-Himmel wird vorbereitet …", "3D-Ansicht ist offen."),
         "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen und den gerade geschriebenen Teil als just_written angeben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
         "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
@@ -59,6 +61,8 @@ def definitions():
                 "securitySchemes": [{"type": "noauth"}]}
         if name in {"enki_open", "calculate_chart", "show_chapter_menu"}:
             meta.update({"ui": {"resourceUri": UI_URI}, "openai/outputTemplate": UI_URI})
+        if name == "open_sky_3d":
+            meta.update({"ui": {"resourceUri": SKY_URI}, "openai/outputTemplate": SKY_URI})
         if name == "search_places":
             meta.update({"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": True})
         input_schema = INPUTS[name].model_json_schema()
@@ -89,7 +93,7 @@ def position(longitude):
     return {"sign": astro.SIGNS[sign], "display": f"{degree:02d}°{minute:02d}′"}
 
 
-async def calculate_chart(args, index):
+async def calculate_chart(args, index, *, sky=False):
     try:
         datetime.fromisoformat(args.date + "T" + args.time)
     except ValueError:
@@ -137,6 +141,10 @@ async def calculate_chart(args, index):
         # zugunsten enger Nebenpunkt-Aspekte und verzerrte so die Deutung.
         aspects=[{k: a[k] for k in ("a", "b", "aspect", "orb_deg")} for a in full["aspects"]],
         warnings=warnings).model_dump()
+    if sky:
+        return result(compact, "Die 3D-Ansicht des Geburtshimmels ist geöffnet. Schreibe dazu nur ein bis zwei Sätze "
+                               "(z. B. worauf man achten kann) und keine Analyse. Kapitel weiterhin über "
+                               "get_chapter_guide, wenn der Nutzer eines wählt.", chart=full)
     lines = ["# ABLAUF JETZT",
              "Schreibe jetzt KEINE Analyse. Antworte in höchstens drei Sätzen: Vorgeschmack auf Sonne, Mond und Aszendent "
              "in Worten und die Einladung, im Enki-Widget ein Kapitel (A–I) zu wählen. Erst wenn ein Kapitel gewählt wird, "
@@ -165,12 +173,16 @@ def create_mcp(config):
         "Nach der Berechnung keine Analyse schreiben, sondern kurz zur Kapitelwahl einladen. "
         "Wählt der Nutzer ein Kapitel, get_chapter_guide aufrufen und genau dieses Kapitel nach dem Leitfaden schreiben. "
         "Direkt nach dem fertigen Kapiteltext show_chapter_menu mit just_written aufrufen, damit die Auswahl mit Fortschritt erscheint. "
+        "Auf Wunsch nach einer 3D-Ansicht open_sky_3d mit denselben Geburtsdaten aufrufen. "
         "Keine Berechnung oder fehlenden Daten erfinden."))
     index = PlaceIndex(config.geo_path)
     widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"
     if widget_file != config.widget_path:
         logging.getLogger("enki.subject").warning("Gebautes Widget fehlt – Platzhalter wird ausgeliefert.")
     widget_html = widget_file.read_text("utf-8")
+    sky_html = config.sky_path.read_text("utf-8") if config.sky_path.is_file() else None
+    if sky_html is None:
+        logging.getLogger("enki.subject").warning("Gebaute 3D-Ansicht fehlt – open_sky_3d meldet das.")
 
     @server.list_tools()
     async def list_tools():
@@ -178,11 +190,24 @@ def create_mcp(config):
 
     @server.list_resources()
     async def list_resources():
-        return [types.Resource(uri=UI_URI, name="Enki – All about You",
+        resources = [types.Resource(uri=UI_URI, name="Enki – All about You",
             description="Geburtshoroskop mit großen Drei, Horoskop-Rad, Elemente-Balance und Kapitel-Navigation.", mimeType=UI_MIME)]
+        if sky_html is not None:
+            resources.append(types.Resource(uri=SKY_URI, name="Enki – Himmel in 3D",
+                description="Der Geburtshimmel in 3D: Sterne, Sternbilder, Astrolabium, Planeten und Horizont.", mimeType=UI_MIME))
+        return resources
 
     @server.read_resource()
     async def read_resource(uri):
+        if str(uri) == SKY_URI:
+            if sky_html is None:
+                raise ValueError("Die 3D-Ansicht wurde nicht mitgebaut.")
+            return [ReadResourceContents(content=sky_html, mime_type=UI_MIME,
+                meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
+                      "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
+                      "openai/widgetPrefersBorder": False,
+                      "openai/widgetDescription": "Zeigt den Geburtshimmel in 3D: echte Sterne und Sternbilder, das Horoskop als "
+                                                  "goldenes Astrolabium, Planeten zum Antippen und den Horizont des Geburtsorts."})]
         if str(uri) != UI_URI:
             raise ValueError("Unbekannte UI-Ressource.")
         # Schriften und Banner sind eingebettet: keine externen Domains nötig.
@@ -228,6 +253,8 @@ def create_mcp(config):
                                   f"Kapitelauswahl angezeigt: {len(done)} von 9 geschrieben, offen: "
                                   + (", ".join(remaining) if remaining else "keine")
                                   + ". Warte auf die Wahl; keine Kapitelliste im Chat wiederholen.")
+            elif name == "open_sky_3d":
+                response = await calculate_chart(args, index, sky=True)
             else:
                 response = await calculate_chart(args, index)
             if not response.isError:
