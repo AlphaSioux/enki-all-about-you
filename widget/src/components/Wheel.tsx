@@ -48,6 +48,38 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
     <svg className="wheel" viewBox="-24 -24 448 448" role="img" aria-labelledby="wheel-title wheel-desc">
       <title id="wheel-title">Horoskop-Rad</title>
       <desc id="wheel-desc">{label}</desc>
+      <defs>
+        {/* Relief mit Licht von oben: Ring erhaben, Innenkreis vertieft, Planeten als Medaillons. */}
+        <radialGradient id="enki-ring" cx={C} cy={C} r={R.outer} gradientUnits="userSpaceOnUse">
+          <stop offset={R.sign / R.outer} style={{ stopColor: "var(--wheel-raise-dark)" }} />
+          <stop offset={(R.sign + 8) / R.outer} style={{ stopColor: "var(--wheel-raise-light)" }} />
+          <stop offset={(R.outer - 8) / R.outer} style={{ stopColor: "transparent" }} />
+          <stop offset="1" style={{ stopColor: "var(--wheel-raise-dark)" }} />
+        </radialGradient>
+        <linearGradient id="enki-rim-raised" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--accent-strong)" }} />
+          <stop offset="1" style={{ stopColor: "var(--wheel-raise-dark)" }} />
+        </linearGradient>
+        <linearGradient id="enki-rim-recessed" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--wheel-raise-dark)" }} />
+          <stop offset="1" style={{ stopColor: "var(--wheel-raise-light)" }} />
+        </linearGradient>
+        <radialGradient id="enki-well" cx={C} cy={C - 10} r={R.aspect + 10} gradientUnits="userSpaceOnUse">
+          <stop offset="0.55" style={{ stopColor: "transparent" }} />
+          <stop offset="1" style={{ stopColor: "var(--wheel-well)" }} />
+        </radialGradient>
+        <radialGradient id="enki-medal" cx="0.38" cy="0.3" r="0.75">
+          <stop offset="0" style={{ stopColor: "var(--medal-top)" }} />
+          <stop offset="1" style={{ stopColor: "var(--medal-bottom)" }} />
+        </radialGradient>
+        <filter id="enki-lift" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" style={{ floodColor: "var(--shadow-color)" }} />
+        </filter>
+        <filter id="enki-ring-shadow" x="-10%" y="-10%" width="120%" height="125%">
+          <feDropShadow dx="0" dy="5" stdDeviation="6" style={{ floodColor: "var(--shadow-color)" }} floodOpacity="0.55" />
+        </filter>
+      </defs>
+      <circle cx={C} cy={C} r={R.outer} fill="var(--card-bottom)" filter="url(#enki-ring-shadow)" />
       <g className="zodiac">
         <circle cx={C} cy={C} r={R.outer} fill="none" stroke="var(--wheel-line)" strokeWidth="1.2" />
         {SIGNS.map((s, i) => (
@@ -56,6 +88,9 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
             <text {...xy(pt(i * 30 + 15, (R.outer + R.sign) / 2))} fontSize="17" fill="var(--accent)" textAnchor="middle" dominantBaseline="central">{SIGN_GLYPHS[i]}</text>
           </g>
         ))}
+        <path d={`M${C - R.outer} ${C}a${R.outer} ${R.outer} 0 1 0 ${2 * R.outer} 0a${R.outer} ${R.outer} 0 1 0 ${-2 * R.outer} 0Z M${C - R.sign} ${C}a${R.sign} ${R.sign} 0 1 1 ${2 * R.sign} 0a${R.sign} ${R.sign} 0 1 1 ${-2 * R.sign} 0Z`}
+          fill="url(#enki-ring)" fillRule="evenodd" pointerEvents="none" />
+        <circle cx={C} cy={C} r={R.outer} fill="none" stroke="url(#enki-rim-raised)" strokeWidth="1.6" />
         <circle cx={C} cy={C} r={R.sign} fill="none" stroke="var(--wheel-line)" strokeWidth="1" />
         {Array.from({ length: 72 }, (_, k) => {
           const lon = k * 5, len = k % 2 ? 3 : 6;
@@ -65,7 +100,7 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
       </g>
 
       <g className="houses">
-        <circle cx={C} cy={C} r={R.aspect} fill="none" stroke="var(--wheel-soft)" strokeWidth="1" />
+        <circle cx={C} cy={C} r={R.aspect} fill="url(#enki-well)" stroke="url(#enki-rim-recessed)" strokeWidth="1.6" />
         {data.cusps.map((lon, i) => {
           const [x1, y1] = pt(lon, R.aspect), [x2, y2] = pt(lon, R.sign);
           const next = data.cusps[(i + 1) % 12];
@@ -105,7 +140,7 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
           return (
             <g key={b.name} className="planet" style={{ animationDelay: `${300 + i * 45}ms` }}>
               <line x1={f(tx1)} y1={f(ty1)} x2={f(tx2)} y2={f(ty2)} stroke="var(--accent)" strokeWidth="1.4" />
-              <circle cx={f(gx)} cy={f(gy)} r={minor ? 9 : 11} fill="var(--surface)" stroke="var(--wheel-soft)" strokeWidth="1" />
+              <circle cx={f(gx)} cy={f(gy)} r={minor ? 9.5 : 11.5} fill="url(#enki-medal)" stroke="var(--hairline)" strokeWidth="1" filter="url(#enki-lift)" />
               <text x={f(gx)} y={f(gy)} fontSize={minor ? 12 : 15} fill={minor ? "var(--text-muted)" : "var(--text)"} textAnchor="middle" dominantBaseline="central">{glyph(b.name)}</text>
               {b.retrograde && <text className="label" x={f(gx + 10)} y={f(gy - 8)} fontSize="8" fill="var(--aspect-tense)">R</text>}
             </g>
