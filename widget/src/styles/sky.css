@@ -5,7 +5,13 @@ html, body, #root { margin: 0; height: 100%; }
 body { background: #05060d; color: var(--text); font: 500 16px/1.55 var(--font-text); overflow: hidden; }
 
 .sky { position: relative; height: 100dvh; min-height: 420px; }
+.sky::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, transparent 52%, rgba(0, 0, 0, .46) 100%); }
+.sky::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='2' seed='11'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"); }
+.sky.quality-niedrig::after { display: none; }
 .sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.sky-head, .sky-caption, .sky-card, .sky-foot { z-index: 2; }
 .glyph { font-family: var(--font-glyph); font-variant-emoji: text; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
 
@@ -17,6 +23,7 @@ body { background: #05060d; color: var(--text); font: 500 16px/1.55 var(--font-t
 .sky-head h1 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: var(--display-tracking); }
 .sky-meta { margin: 4px 0 0; color: var(--text-muted); font-size: 14px; }
 .sky-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .sky-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px;
   border: 1px solid rgba(220, 183, 114, 0.35); background: rgba(21, 19, 31, 0.72); backdrop-filter: blur(6px);
@@ -26,6 +33,11 @@ body { background: #05060d; color: var(--text); font: 500 16px/1.55 var(--font-t
 .sky-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
 .sky-btn:active { transform: translateY(1px); }
 .sky-btn.on { border-color: var(--accent); color: var(--accent-strong); box-shadow: inset 0 0 0 1px rgba(220, 183, 114, 0.25); }
+.sky-select { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid rgba(220, 183, 114, 0.35); background: rgba(21, 19, 31, 0.78); backdrop-filter: blur(8px); color: var(--text); }
+.sky-select svg { width: 16px; height: 16px; color: var(--accent); }
+.sky-select select { max-width: 124px; border: 0; outline: 0; background: transparent; color: inherit; font: 600 13px var(--font-text); cursor: pointer; }
+.sky-select option { background: #15131f; color: #f5f0e4; }
 
 /* ── Untertitel des Flugs ── */
 .sky-caption { position: absolute; left: 0; right: 0; bottom: 112px; margin: 0 auto; width: fit-content;
@@ -80,9 +92,22 @@ body { background: #05060d; color: var(--text); font: 500 16px/1.55 var(--font-t
 @media (max-width: 640px) {
   .sky-head { padding: var(--space-3); }
   .sky-head h1 { font-size: 20px; }
+  .sky-actions { position: fixed; left: 0; right: 0; bottom: 62px; padding: 8px 12px; flex-wrap: nowrap; overflow-x: auto;
+    background: linear-gradient(0deg, rgba(5, 6, 13, .95), rgba(5, 6, 13, .45)); scrollbar-width: none; }
+  .sky-actions::-webkit-scrollbar { display: none; }
   .sky-btn { min-height: 38px; padding: 6px 10px; font-size: 13px; }
-  .sky-card { right: var(--space-3); left: var(--space-3); width: auto; bottom: 120px; }
-  .sky-caption { bottom: 128px; font-size: 15px; }
+  .sky-select { min-height: 38px; flex: none; }
+  .sky-card { right: var(--space-3); left: var(--space-3); width: auto; bottom: 122px; }
+  .sky-caption { bottom: 124px; font-size: 15px; }
+  .sky-foot { padding-bottom: 10px; }
+  .sky-note { max-height: 40vh; overflow: auto; }
+}
+@media (max-height: 520px) {
+  .sky-meta, .sky-hint { display: none; }
+  .sky-head { padding: 8px 12px; }
+  .sky-actions { max-width: 72%; flex-wrap: nowrap; overflow-x: auto; }
+  .sky-foot { justify-items: start; padding: 8px 12px; }
+  .sky-card { bottom: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -16,3 +16,10 @@ class ConfigTests(unittest.TestCase):
     def test_valid_secret(self):
         with patch.dict(os.environ, {"ENKI_URL_SECRET": "x" * 24}):
             self.assertEqual(Config.from_env().secret, "x" * 24)
+
+    def test_public_origin_accepts_only_https_origin(self):
+        self.assertEqual(Config.validate_public_origin("https://enki.example/"), "https://enki.example")
+        for value in ("http://enki.example", "https://enki.example/pfad", "https://enki.example?x=1",
+                      "https://user:secret@enki.example", "enki.example"):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "HTTPS-Origin"):
+                Config.validate_public_origin(value)

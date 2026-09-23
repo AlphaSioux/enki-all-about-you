@@ -7,8 +7,10 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "sky:assets": "python tools/build-sky-assets.py assets-generated",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/"
+    "test": "node --test \"test/*.mjs\"",
+    "test:visual": "npx playwright test"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.0",
@@ -20,6 +22,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@types/three": "^0.186.0",

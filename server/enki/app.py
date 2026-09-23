@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Streamable HTTP mit expliziten MCP-Verträgen und datensparsamen Logs."""
 import asyncio
+import base64
 from contextlib import asynccontextmanager
 from datetime import datetime
+import json
 import logging
 import logging.config
 from pathlib import Path
+import re
 
 from mcp import types
 from mcp.server.lowlevel import Server
@@ -13,7 +16,7 @@ from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from pydantic import TypeAdapter, ValidationError
 from starlette.applications import Starlette
-from starlette.responses import PlainTextResponse
+from starlette.responses import FileResponse, PlainTextResponse
 from starlette.routing import Route
 
 from .config import Config
@@ -51,7 +54,7 @@ def definitions():
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
         "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
         "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
-        "open_sky_3d": ("Himmel in 3D öffnen", "Öffnet den Geburtshimmel als 3D-Ansicht: Sternenkugel mit echten Sternbildern, das Horoskop als goldenes Astrolabium, Planeten und der Horizont des Geburtsorts. Dieselben Geburtsdaten wie bei calculate_chart angeben. Danach nur ein bis zwei Sätze schreiben, keine Analyse.", "3D-Himmel wird vorbereitet …", "3D-Ansicht ist offen."),
+        "open_sky_3d": ("Himmel in 3D öffnen", "Öffnet den fotorealistischen Geburtshimmel vom Geburtsort aus: Milchstraße, Katalogsterne, beleuchtete Planeten, Tierkreisband und Horizont. Dieselben Geburtsdaten wie bei calculate_chart angeben. Danach nur ein bis zwei Sätze schreiben, keine Analyse.", "3D-Himmel wird vorbereitet …", "3D-Ansicht ist offen."),
         "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen und den gerade geschriebenen Teil als just_written angeben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
         "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
@@ -181,6 +184,12 @@ def create_mcp(config):
         logging.getLogger("enki.subject").warning("Gebautes Widget fehlt – Platzhalter wird ausgeliefert.")
     widget_html = widget_file.read_text("utf-8")
     sky_html = config.sky_path.read_text("utf-8") if config.sky_path.is_file() else None
+    asset_manifest = load_sky_manifest(config.sky_assets_path)
+    asset_payload = base64.b64encode(json.dumps(asset_manifest, separators=(",", ":")).encode()).decode()
+    sky_asset_base = f"{config.public_origin}/himmel/" if config.public_origin else ""
+    rendered_sky_html = (sky_html.replace("__ENKI_ASSET_BASE__", sky_asset_base)
+                         .replace("__ENKI_ASSET_MANIFEST__", asset_payload)) if sky_html else None
+    sky_domains = [config.public_origin] if config.public_origin else []
     if sky_html is None:
         logging.getLogger("enki.subject").warning("Gebaute 3D-Ansicht fehlt – open_sky_3d meldet das.")
 
@@ -194,7 +203,7 @@ def create_mcp(config):
             description="Geburtshoroskop mit großen Drei, Horoskop-Rad, Elemente-Balance und Kapitel-Navigation.", mimeType=UI_MIME)]
         if sky_html is not None:
             resources.append(types.Resource(uri=SKY_URI, name="Enki – Himmel in 3D",
-                description="Der Geburtshimmel in 3D: Sterne, Sternbilder, Astrolabium, Planeten und Horizont.", mimeType=UI_MIME))
+                description="Fotorealistischer Geburtshimmel mit Milchstraße, Katalogsternen, Planeten und Horizont.", mimeType=UI_MIME))
         return resources
 
     @server.read_resource()
@@ -202,12 +211,12 @@ def create_mcp(config):
         if str(uri) == SKY_URI:
             if sky_html is None:
                 raise ValueError("Die 3D-Ansicht wurde nicht mitgebaut.")
-            return [ReadResourceContents(content=sky_html, mime_type=UI_MIME,
-                meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
-                      "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
+            return [ReadResourceContents(content=rendered_sky_html, mime_type=UI_MIME,
+                meta={"ui": {"csp": {"connectDomains": sky_domains, "resourceDomains": sky_domains}},
+                      "openai/widgetCSP": {"connect_domains": sky_domains, "resource_domains": sky_domains},
                       "openai/widgetPrefersBorder": False,
-                      "openai/widgetDescription": "Zeigt den Geburtshimmel in 3D: echte Sterne und Sternbilder, das Horoskop als "
-                                                  "goldenes Astrolabium, Planeten zum Antippen und den Horizont des Geburtsorts."})]
+                      "openai/widgetDescription": "Zeigt den Geburtshimmel vom Geburtsort aus: Milchstraße, echte Sterne, "
+                                                  "beleuchtete Planeten, Tierkreisband und Horizont."})]
         if str(uri) != UI_URI:
             raise ValueError("Unbekannte UI-Ressource.")
         # Schriften und Banner sind eingebettet: keine externen Domains nötig.
@@ -275,6 +284,31 @@ def create_mcp(config):
     return server
 
 
+def load_sky_manifest(directory: Path) -> dict[str, str]:
+    """Liest nur logische Namen und feste, gehashte Dateinamen aus dem Build-Manifest."""
+    manifest_file = directory / "manifest.json"
+    if not manifest_file.is_file():
+        return {}
+    try:
+        payload = json.loads(manifest_file.read_text("utf-8"))
+        result = {}
+        for logical, entry in payload.get("files", {}).items():
+            filename = entry.get("filename") if isinstance(entry, dict) else None
+            if (isinstance(logical, str) and isinstance(filename, str)
+                    and re.fullmatch(r"[a-z0-9-]+\.[0-9a-f]{12}\.(?:webp|png)", filename)):
+                result[logical] = filename
+        return result
+    except (OSError, ValueError):
+        logging.getLogger("enki.subject").warning("Himmel-Assetmanifest ist ungültig – Notfalltextur wird verwendet.")
+        return {}
+
+
+def sky_asset_files(directory: Path) -> dict[str, Path]:
+    """Baut die feste Namensliste; Anfragewerte werden nie als Dateipfad verwendet."""
+    return {filename: directory / filename for filename in load_sky_manifest(directory).values()
+            if (directory / filename).is_file()}
+
+
 def create_app():
     config = Config.from_env()
     server = create_mcp(config)
@@ -290,12 +324,25 @@ def create_app():
     async def health(request):
         return PlainTextResponse("ok")
 
+    allowed_sky_assets = sky_asset_files(config.sky_assets_path)
+
+    async def sky_asset(request):
+        target = allowed_sky_assets.get(request.path_params["filename"])
+        if target is None:
+            return PlainTextResponse("Nicht gefunden", status_code=404)
+        return FileResponse(target, headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+        })
+
     # ASGI-Objekt statt Request-Handler; kein Mount und damit keine Slash-Umleitung.
     class Endpoint:
         async def __call__(self, scope, receive, send):
             await manager.handle_request(scope, receive, send)
 
     return Starlette(routes=[Route("/healthz", health, methods=["GET"]),
+        Route("/himmel/{filename}", sky_asset, methods=["GET"]),
         Route("/mcp/" + config.secret, Endpoint(), methods=["GET", "POST", "DELETE"])], lifespan=lifespan)
 
 

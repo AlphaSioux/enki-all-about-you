@@ -17,6 +17,7 @@ __pycache__/
 # Node / Frontend
 node_modules/
 dist/
+widget/assets-generated/
 playwright-report/
 test-results/
 

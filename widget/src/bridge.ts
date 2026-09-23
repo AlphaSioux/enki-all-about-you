@@ -132,8 +132,16 @@ export async function callTool<T>(name: string, args: Record<string, unknown>): 
 }
 
 export async function requestFullscreen() {
-  if (window.openai?.requestDisplayMode) return window.openai.requestDisplayMode({ mode: "fullscreen" });
-  if (inFrame()) return request("ui/request-display-mode", { mode: "fullscreen" }).catch(() => null);
+  try {
+    if (window.openai?.requestDisplayMode) return await window.openai.requestDisplayMode({ mode: "fullscreen" });
+    if (inFrame()) {
+      const result = await request("ui/request-display-mode", { mode: "fullscreen" }).catch(() => null);
+      if (result) return result;
+    }
+  } catch { /* Browser-Vollbild ist der dokumentierte Ersatz. */ }
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    return document.documentElement.requestFullscreen().catch(() => null);
+  }
 }
 
 export function loadWidgetState<T>(key: string): T | null {
