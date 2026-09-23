@@ -144,6 +144,51 @@ export async function requestFullscreen() {
   }
 }
 
+/**
+ * Eigene Adresse des Enki-Servers, vom Server beim Ausliefern eingesetzt. Der Test auf https
+ * hält gleichzeitig den nicht ersetzten Platzhalter ab und verhindert, dass der Bündler die
+ * Zeichenkette wegoptimiert.
+ */
+const RAW_ORIGIN = "__ENKI_PUBLIC_ORIGIN__";
+export const PUBLIC_ORIGIN = /^https:\/\/[^\s/]+$/.test(RAW_ORIGIN) ? RAW_ORIGIN : "";
+
+function toBase64(bytes: Uint8Array): string {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+function fromBase64(text: string): Uint8Array {
+  const binary = atob(text), bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+/**
+ * Verpackt das Rechenergebnis für den Adressanker der eigenen 3D-Seite. Der Anker wird von
+ * Browsern nie zum Server geschickt: die Geburtsdaten bleiben im Gerät des Nutzers.
+ */
+export async function packChart(value: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  if (typeof CompressionStream === "function") {
+    try {
+      const packed = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      return "z" + toBase64(new Uint8Array(await new Response(packed).arrayBuffer()));
+    } catch { /* Ohne Kompression eben unverpackt. */ }
+  }
+  return "d" + toBase64(bytes);
+}
+
+export async function unpackChart<T>(payload: string): Promise<T | null> {
+  try {
+    const bytes = fromBase64(payload.slice(1));
+    if (payload[0] === "z") {
+      const plain = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return JSON.parse(await new Response(plain).text()) as T;
+    }
+    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  } catch { return null; }
+}
+
 export function loadWidgetState<T>(key: string): T | null {
   const fromHost = window.openai?.widgetState?.[key];
   if (fromHost !== undefined) return fromHost as T;

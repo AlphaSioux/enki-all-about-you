@@ -12,6 +12,30 @@ from tests.support import scratch_dir, test_config
 
 
 class SkyAssetTests(unittest.IsolatedAsyncioTestCase):
+    async def test_standalone_page_is_served_with_substituted_origin(self):
+        with scratch_dir() as folder:
+            sky = folder / "enki-sky.html"
+            sky.write_text("<!doctype html><title>Enki 3D</title><script>const o='__ENKI_PUBLIC_ORIGIN__',"
+                           "b='__ENKI_ASSET_BASE__';</script>", "utf-8")
+            config = replace(test_config(), sky_path=sky, public_origin="https://beispiel.test")
+            with patch("enki.app.Config.from_env", return_value=config):
+                app = create_app()
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.get("/himmel3d")
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.headers["content-type"].startswith("text/html"))
+            self.assertIn("https://beispiel.test", response.text)
+            self.assertIn("https://beispiel.test/himmel/", response.text)
+            self.assertNotIn("__ENKI_", response.text)
+
+    async def test_standalone_page_absent_without_built_view(self):
+        with scratch_dir() as folder:
+            config = replace(test_config(), sky_path=folder / "fehlt.html")
+            with patch("enki.app.Config.from_env", return_value=config):
+                app = create_app()
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                self.assertEqual((await client.get("/himmel3d")).status_code, 404)
+
     async def test_static_route_uses_manifest_allowlist_and_rejects_traversal(self):
         with scratch_dir() as folder:
             filename = "milchstrasse-hoch.123456789abc.webp"

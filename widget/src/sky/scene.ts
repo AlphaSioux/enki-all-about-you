@@ -56,15 +56,35 @@ function label(text: string, color = "#efe8d7", size = 38) {
 }
 function line(points: Vector3[]) { return new BufferGeometry().setFromPoints(points); }
 function eclipticCircle(radius: number, segments = 240) { const points: Vector3[] = []; for (let i = 0; i <= segments; i++) points.push(fromEcliptic(i / segments * 360, 0, radius)); return line(points); }
-async function textureFrom(url: string): Promise<Texture> {
-  const response = await fetch(url, { headers: { "ngrok-skip-browser-warning": "1" }, mode: url.startsWith("data:") ? "same-origin" : "cors" });
-  if (!response.ok) throw new Error(`Textur konnte nicht geladen werden (${response.status}).`);
-  const bitmap = await createImageBitmap(await response.blob()); const texture = new Texture(bitmap); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; return texture;
+function wrap(source: ImageBitmap | HTMLImageElement): Texture {
+  const texture = new Texture(source); texture.colorSpace = SRGBColorSpace; texture.needsUpdate = true; return texture;
+}
+/** Eingebettete Notfalltextur: ohne Netzaufruf, denn fetch auf data: verbietet die CSP von ChatGPT. */
+async function embeddedTexture(dataUrl: string): Promise<Texture> {
+  const [head, payload] = dataUrl.split(",", 2);
+  if (!head || payload === undefined) throw new Error("Notfalltextur unlesbar.");
+  const type = head.slice(5, head.indexOf(";") > 0 ? head.indexOf(";") : undefined) || "image/webp";
+  if (!head.includes(";base64")) return wrap(await createImageBitmap(new Blob([decodeURIComponent(payload)], { type })));
+  const binary = atob(payload), bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return wrap(await createImageBitmap(new Blob([bytes], { type })));
+}
+/** Vom eigenen Server: erst fetch (setzt den ngrok-Kopf), sonst als Bild – beides erlaubt die CSP. */
+async function remoteTexture(url: string): Promise<Texture> {
+  try {
+    const response = await fetch(url, { headers: { "ngrok-skip-browser-warning": "1" }, mode: "cors" });
+    if (!response.ok) throw new Error(String(response.status));
+    return wrap(await createImageBitmap(await response.blob()));
+  } catch {
+    const image = new Image(); image.crossOrigin = "anonymous"; image.src = url;
+    await image.decode(); return wrap(image);
+  }
 }
 async function assetTexture(key: string, fallback?: string) {
   const file = ASSET_MANIFEST[key];
-  if (ASSET_BASE && file) try { return await textureFrom(ASSET_BASE + file); } catch { /* Notfall weiter unten. */ }
-  return fallback ? textureFrom(fallback) : null;
+  if (ASSET_BASE && file) try { return await remoteTexture(ASSET_BASE + file); } catch { /* Notfall weiter unten. */ }
+  if (!fallback) return null;
+  try { return await embeddedTexture(fallback); } catch { return null; }
 }
 
 export function createSky(canvas: HTMLCanvasElement, data: SkyChart, handlers: {
@@ -76,8 +96,11 @@ export function createSky(canvas: HTMLCanvasElement, data: SkyChart, handlers: {
   let yaw = 0, pitch = 25 * RAD, targetFov = 65; camera.position.copy(axes.up.clone().multiplyScalar(.2)); camera.up.copy(axes.up);
   const look = () => south.clone().multiplyScalar(Math.cos(pitch) * Math.cos(yaw)).add(axes.east.clone().multiplyScalar(Math.cos(pitch) * Math.sin(yaw))).add(axes.up.clone().multiplyScalar(Math.sin(pitch))).normalize();
 
-  const skyMaterial = new MeshBasicMaterial({ side: BackSide, transparent: true, color: 0xb7c4dc }), sphere = new Mesh(new SphereGeometry(R_SKY, 64, 32), skyMaterial); sphere.rotation.y = Math.PI / 2; scene.add(sphere);
-  void assetTexture(options.quality === "niedrig" ? "milchstrasse-mittel" : "milchstrasse-hoch", FALLBACK).then(texture => { if (texture) { skyMaterial.map = texture; skyMaterial.needsUpdate = true; } });
+  // Grundfarbe fast schwarz: scheitert jede Textur, bleibt ein Nachthimmel statt einer hellen Wand.
+  // Der bläuliche Farbton kommt erst dazu, wenn wirklich eine Milchstraße darüberliegt.
+  const skyMaterial = new MeshBasicMaterial({ side: BackSide, transparent: true, color: 0x05070e }), sphere = new Mesh(new SphereGeometry(R_SKY, 64, 32), skyMaterial); sphere.rotation.y = Math.PI / 2; scene.add(sphere);
+  void assetTexture(options.quality === "niedrig" ? "milchstrasse-mittel" : "milchstrasse-hoch", FALLBACK)
+    .then(texture => { if (texture) { skyMaterial.map = texture; skyMaterial.color.set(0xb7c4dc); skyMaterial.needsUpdate = true; } });
 
   const stars = decodeStars(), positions = new Float32Array(stars.count * 3), colors = new Float32Array(stars.count * 3), sizes = new Float32Array(stars.count);
   for (let i = 0; i < stars.count; i++) { const o = i * 4, p = fromEquatorial(stars.values[o], stars.values[o + 1], R_SKY * .985); positions.set(p.toArray(), i * 3);

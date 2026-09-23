@@ -58,7 +58,8 @@ for (const marker of [mock.calculated.structuredContent.input.date, mock.calcula
 }
 await writeFile(new URL("enki-widget.html", OUT), production);
 await writeFile(new URL("enki-sky.html", OUT), sky);
-await writeFile(new URL("preview.html", OUT), page(await bundle("src/preview.tsx"), "Enki – Vorschau"));
+await writeFile(new URL("preview.html", OUT),
+  page(await bundle("src/preview.tsx"), "Enki – Vorschau").replaceAll("__ENKI_PUBLIC_ORIGIN__", ""));
 // Die Vorschau soll den echten Himmel zeigen, nicht den Notbehelf: liegen aufbereitete
 // Texturen vor, werden sie neben die Vorschau gelegt und von dort geladen.
 let previewBase = "", previewManifest = "e30=";
@@ -76,7 +77,8 @@ try {
 const skyPreview = page(await bundle("src/sky-preview.tsx"), "Enki – 3D-Vorschau")
   .replaceAll("__ENKI_FALLBACK_TEXTURE__", fallback)
   .replaceAll("__ENKI_ASSET_BASE__", previewBase)
-  .replaceAll("__ENKI_ASSET_MANIFEST__", previewManifest);
+  .replaceAll("__ENKI_ASSET_MANIFEST__", previewManifest)
+  .replaceAll("__ENKI_PUBLIC_ORIGIN__", "");
 await writeFile(new URL("sky-preview.html", OUT), skyPreview);
 
 const frames = ["dark", "light"].map(theme =>

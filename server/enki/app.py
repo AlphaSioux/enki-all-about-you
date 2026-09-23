@@ -16,7 +16,7 @@ from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from pydantic import TypeAdapter, ValidationError
 from starlette.applications import Starlette
-from starlette.responses import FileResponse, PlainTextResponse
+from starlette.responses import FileResponse, HTMLResponse, PlainTextResponse
 from starlette.routing import Route
 
 from .config import Config
@@ -182,13 +182,11 @@ def create_mcp(config):
     widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"
     if widget_file != config.widget_path:
         logging.getLogger("enki.subject").warning("Gebautes Widget fehlt – Platzhalter wird ausgeliefert.")
-    widget_html = widget_file.read_text("utf-8")
+    # Das Hauptwidget kennt die eigene Adresse nur, wenn sie konfiguriert ist; ohne sie
+    # bleibt der Platzhalter leer und der Knopf öffnet die Ansicht wie bisher im Chat.
+    widget_html = widget_file.read_text("utf-8").replace("__ENKI_PUBLIC_ORIGIN__", config.public_origin or "")
     sky_html = config.sky_path.read_text("utf-8") if config.sky_path.is_file() else None
-    asset_manifest = load_sky_manifest(config.sky_assets_path)
-    asset_payload = base64.b64encode(json.dumps(asset_manifest, separators=(",", ":")).encode()).decode()
-    sky_asset_base = f"{config.public_origin}/himmel/" if config.public_origin else ""
-    rendered_sky_html = (sky_html.replace("__ENKI_ASSET_BASE__", sky_asset_base)
-                         .replace("__ENKI_ASSET_MANIFEST__", asset_payload)) if sky_html else None
+    rendered_sky_html = render_sky_html(config)
     sky_domains = [config.public_origin] if config.public_origin else []
     if sky_html is None:
         logging.getLogger("enki.subject").warning("Gebaute 3D-Ansicht fehlt – open_sky_3d meldet das.")
@@ -303,6 +301,18 @@ def load_sky_manifest(directory: Path) -> dict[str, str]:
         return {}
 
 
+def render_sky_html(config: Config) -> str | None:
+    """Die 3D-Ansicht mit eingesetzter Adresse und Namensliste der Texturen."""
+    if not config.sky_path.is_file():
+        return None
+    manifest = load_sky_manifest(config.sky_assets_path)
+    payload = base64.b64encode(json.dumps(manifest, separators=(",", ":")).encode()).decode()
+    base = f"{config.public_origin}/himmel/" if config.public_origin else ""
+    return (config.sky_path.read_text("utf-8").replace("__ENKI_ASSET_BASE__", base)
+            .replace("__ENKI_ASSET_MANIFEST__", payload)
+            .replace("__ENKI_PUBLIC_ORIGIN__", config.public_origin or ""))
+
+
 def sky_asset_files(directory: Path) -> dict[str, Path]:
     """Baut die feste Namensliste; Anfragewerte werden nie als Dateipfad verwendet."""
     return {filename: directory / filename for filename in load_sky_manifest(directory).values()
@@ -336,6 +346,15 @@ def create_app():
             "Cross-Origin-Resource-Policy": "cross-origin",
         })
 
+    # Eigene Seite für das Vollbild in einem neuen Fenster. Die Geburtsdaten stehen im
+    # Adressanker (#) und werden von Browsern nie an den Server gesendet; hier liegen sie nicht.
+    standalone_sky = render_sky_html(config)
+
+    async def sky_page(request):
+        if standalone_sky is None:
+            return PlainTextResponse("Die 3D-Ansicht wurde nicht mitgebaut.", status_code=404)
+        return HTMLResponse(standalone_sky, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
     # ASGI-Objekt statt Request-Handler; kein Mount und damit keine Slash-Umleitung.
     class Endpoint:
         async def __call__(self, scope, receive, send):
@@ -343,6 +362,7 @@ def create_app():
 
     return Starlette(routes=[Route("/healthz", health, methods=["GET"]),
         Route("/himmel/{filename}", sky_asset, methods=["GET"]),
+        Route("/himmel3d", sky_page, methods=["GET"]),
         Route("/mcp/" + config.secret, Endpoint(), methods=["GET", "POST", "DELETE"])], lifespan=lifespan)
 
 
