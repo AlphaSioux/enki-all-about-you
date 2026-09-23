@@ -1129,6 +1129,22 @@
   },
   "_meta": {}
  },
+ "perspective": {
+  "structuredContent": {
+   "status": "needs_perspective",
+   "input": {
+    "name": "Martin",
+    "date": "1988-09-06",
+    "time": "14:30",
+    "time_quality": "exact",
+    "place": "Wien, Vienna, Austria (AT)",
+    "timezone": "Europe/Vienna"
+   },
+   "place_id": 2761369,
+   "perspective": "unknown"
+  },
+  "_meta": {}
+ },
  "empty": {
   "structuredContent": {
    "status": "empty"

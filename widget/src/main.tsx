@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import { App } from "./App";
 import { startBridge } from "./bridge";
+import { Particles } from "./components/Particles";
 import { loadFonts } from "./fonts";
 
 export function boot() {
@@ -12,7 +13,7 @@ export function boot() {
   document.documentElement.dataset.theme = window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
   loadFonts();
   startBridge();
-  createRoot(document.getElementById("root")!).render(<App />);
+  createRoot(document.getElementById("root")!).render(<><App /><Particles /></>);
 }
 
 if (!(window as { __ENKI_PREVIEW__?: boolean }).__ENKI_PREVIEW__) boot();

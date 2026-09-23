@@ -55,7 +55,7 @@ await writeFile(new URL("gallery.html", OUT), `<!doctype html><html lang="de"><h
 <style>body{margin:0;padding:24px;background:#222;color:#eee;font:14px system-ui}h1{font-size:18px;margin:0 0 8px}
 nav a{color:#9cf;margin-right:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:16px}
 figure{margin:0}figcaption{margin-bottom:6px;text-transform:capitalize}iframe{width:100%;height:1500px;border:0;border-radius:12px;background:#fff}</style></head>
-<body><h1>Enki – Kosmos</h1><nav><a href="?state=calculated">Horoskop</a><a href="?state=empty">Begrüßung</a><a href="?state=choice">Ortsauswahl</a></nav>
+<body><h1>Enki – Kosmos</h1><nav><a href="?state=calculated">Horoskop</a><a href="?state=empty">Begrüßung</a><a href="?state=choice">Ortsauswahl</a><a href="?state=perspective">Perspektive</a><a href="?state=menu">Kapitelmenü</a></nav>
 <div class="grid">${frames.join("")}</div>
 <script>const s=new URLSearchParams(location.search).get("state")||"calculated";document.querySelectorAll("iframe").forEach(f=>f.src=f.src.replace("STATE",s));</script>
 </body></html>`);

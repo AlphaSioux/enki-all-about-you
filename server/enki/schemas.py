@@ -117,6 +117,15 @@ class InputSummary(Model):
     discarded_alternatives: list[Place]
 
 
+class PerspectiveInputSummary(Model):
+    name: str | None
+    date: str
+    time: str
+    time_quality: Literal["exact", "approximate"]
+    place: str
+    timezone: str
+
+
 class ChartOutput(Model):
     status: Literal["calculated"] = "calculated"
     input: InputSummary
@@ -131,6 +140,13 @@ class ChartOutput(Model):
 class ChoiceOutput(Model):
     status: Literal["needs_place_choice"] = "needs_place_choice"
     candidates: list[Place]
+    perspective: Literal["unknown", "self", "other"]
+
+
+class PerspectiveOutput(Model):
+    status: Literal["needs_perspective"] = "needs_perspective"
+    input: PerspectiveInputSummary
+    place_id: int | None
     perspective: Literal["unknown", "self", "other"]
 
 

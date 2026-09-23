@@ -5,7 +5,7 @@ import { connect, type HostSnapshot } from "./bridge";
 import { wheelData } from "./astro";
 import { Wheel, WheelLegend } from "./components/Wheel";
 import { Balance, BigThree, Chapters, DataTable, Descendant, Footer, Hero, Person, WheelActions } from "./components/Sections";
-import { PlaceChoice, Welcome } from "./components/Welcome";
+import { PerspectiveChoice, PlaceChoice, Welcome } from "./components/Welcome";
 
 const prefersDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
 
@@ -40,6 +40,9 @@ export function App() {
   }
   if (output?.status === "needs_place_choice") {
     return <main className="enki"><Hero /><PlaceChoice candidates={output.candidates} /><Footer /></main>;
+  }
+  if (output?.status === "needs_perspective") {
+    return <main className="enki"><Hero /><PerspectiveChoice output={output} /><Footer /></main>;
   }
   if (output?.status === "calculated") return <ChartView chart={output} host={host} />;
   return <main className="enki"><Hero /><Welcome /><Footer /></main>;

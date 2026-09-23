@@ -34,7 +34,7 @@ const regionNames = (() => { try { return new Intl.DisplayNames(["de"], { type: 
 export const countryDe = (code: string, fallback: string) => regionNames?.of(code) ?? fallback;
 
 /** "Wien, Vienna, Austria (AT)" → "Wien, Österreich" */
-function shortPlace(place: string) {
+export function shortPlace(place: string) {
   const code = place.match(/\(([A-Z]{2})\)\s*$/)?.[1];
   const name = place.split(",")[0]?.trim() || place;
   return code ? `${name}, ${countryDe(code, code)}` : name;

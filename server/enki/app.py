@@ -25,7 +25,8 @@ from .engine.runtime import initialize
 from .geo.search import PlaceIndex, normalize
 from .guidance.builder import chapter_guide, full_guide
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, MenuInput, OpenOutput,
-                      SearchOutput, ChartOutput, ChoiceOutput, ChapterOutput, MenuOutput)
+                      SearchOutput, ChartOutput, ChoiceOutput, PerspectiveOutput,
+                      ChapterOutput, MenuOutput)
 from .session import PARTS, remember, written
 
 UI_URI = "ui://enki/app-v7.html"
@@ -34,7 +35,7 @@ LOGGER = logging.getLogger("enki.subject")
 INPUTS = {"enki_open": OpenInput, "search_places": SearchInput, "calculate_chart": ChartInput,
           "get_chapter_guide": ChapterInput, "show_chapter_menu": MenuInput}
 OUTPUTS = {"enki_open": OpenOutput, "search_places": SearchOutput,
-           "calculate_chart": ChartOutput | ChoiceOutput,
+           "calculate_chart": ChartOutput | ChoiceOutput | PerspectiveOutput,
            "get_chapter_guide": ChapterOutput, "show_chapter_menu": MenuOutput}
 
 
@@ -52,7 +53,7 @@ def definitions():
     descriptions = {
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
         "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
-        "calculate_chart": ("Geburtshoroskop berechnen", "Berechnet ein Geburtshoroskop. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Danach KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird berechnet …", "Horoskopdaten sind bereit."),
+        "calculate_chart": ("Geburtshoroskop berechnen", "Bereitet ein Geburtshoroskop vor und berechnet es erst mit geklärter Perspektive. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Bei needs_perspective niemals selbst im Text fragen: Die Widget-Karte stellt die Frage; auf die Wahl warten und danach calculate_chart erneut mit perspective=self/other sowie allen im Modelltext genannten Rechenargumenten unverändert aufrufen. Nach der Berechnung KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird vorbereitet …", "Horoskopdaten sind bereit."),
         "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen und den gerade geschriebenen Teil als just_written angeben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
         "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
@@ -124,6 +125,28 @@ async def calculate_chart(args, index):
             name = typed[:1].upper() + typed[1:]
         place_label = f"{name}, {selected['region']}, {selected['country_name']} ({selected['country_code']})"
         assumption = "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort."
+    if args.perspective == "unknown":
+        place_id = selected["place_id"] if selected is not None else args.place_id
+        pending = PerspectiveOutput(input={"name": args.name, "date": args.date, "time": args.time,
+            "time_quality": args.time_quality, "place": place_label, "timezone": payload["timezone"]},
+            place_id=place_id, perspective=args.perspective).model_dump()
+        # Dieselbe Ortsangabe wiederholen, die schon benutzt wurde. Über Koordinaten hieße der
+        # Ort danach „Angegebene Koordinaten“, über die ID „Vienna“ statt des getippten „Wien“ –
+        # die fertige Karte soll denselben Ort nennen wie diese Rückfrage.
+        location: dict[str, object] = {"lat": payload["lat"], "lon": payload["lon"], "timezone": payload["timezone"]}
+        if args.place_query is not None:
+            location = {"place_query": f"\"{args.place_query}\""}
+        elif place_id is not None:
+            location = {"place_id": place_id}
+        arguments = {key: value for key, value in payload.items() if key not in {"lat", "lon", "timezone"}}
+        arguments.update(location)
+        calculation_arguments = ", ".join(f"{key}={value}" for key, value in arguments.items())
+        message = ("Frage die Perspektive NICHT selbst im Chat. Das Widget zeigt dafür die zwei Knöpfe „Für mich“ "
+                   "und „Über diese Person“. Warte auf die Wahl und rufe calculate_chart erst danach erneut mit "
+                   "perspective=self oder perspective=other auf. Übernimm dabei diese bereits aufgelösten "
+                   f"Rechenargumente unverändert: {calculation_arguments}. Genau diese eine Ortsangabe verwenden, "
+                   "keine weitere hinzufügen.")
+        return result(pending, message)
     full = await asyncio.to_thread(astro.calculate, payload)
     warnings = list(full["warnings"])
     if assumption:
@@ -165,6 +188,9 @@ def create_mcp(config):
         "Enki ist ein deutschsprachiger Mentor für astrologische Persönlichkeitsanalysen. "
         "Zuerst calculate_chart ausführen, bei Mehrdeutigkeit die Ortswahl klären. "
         "Nach needs_place_choice den gewählten Kandidaten mit seiner place_id an calculate_chart übergeben. "
+        "Bei needs_perspective niemals selbst im Text nach der Perspektive fragen: Die Widget-Karte stellt die Frage; "
+        "auf die Wahl warten und calculate_chart danach mit perspective=self/other sowie allen im Modelltext genannten "
+        "Rechenargumenten unverändert erneut aufrufen. "
         "Nach der Berechnung keine Analyse schreiben, sondern kurz zur Kapitelwahl einladen. "
         "Wählt der Nutzer ein Kapitel, get_chapter_guide aufrufen und genau dieses Kapitel nach dem Leitfaden schreiben. "
         "Direkt nach dem fertigen Kapiteltext show_chapter_menu mit just_written aufrufen, damit die Auswahl mit Fortschritt erscheint. "

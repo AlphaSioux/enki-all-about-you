@@ -47,8 +47,11 @@ class PlaceContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(place["match"], "exact")
         with patch("enki.app.astro.calculate", side_effect=engine_result) as engine:
             response = await self.client.call_tool("calculate_chart", {"date": REFERENCE["date"],
-                "time": REFERENCE["time"], "name": "Referenzperson", "place_id": place["place_id"]})
+                "time": REFERENCE["time"], "name": "Referenzperson", "place_id": place["place_id"],
+                "perspective": "self"})
         self.assertFalse(response.isError, response.content)
+        self.assertEqual(response.structuredContent["status"], "calculated")
+        engine.assert_called_once()
         summary = response.structuredContent["input"]
         self.assertEqual(summary["place"], "Vienna, Vienna, Austria (AT)")
         self.assertEqual(summary["name"], "Referenzperson")
@@ -61,6 +64,67 @@ class PlaceContractTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(payload[field], place[field])
         schema = next(t.outputSchema for t in (await self.client.list_tools()).tools if t.name == "calculate_chart")
         jsonschema.validate(response.structuredContent, schema)
+
+    @with_place_client
+    async def test_unknown_perspective_waits_for_widget_before_calculation(self):
+        with patch("enki.app.astro.calculate") as engine:
+            response = await self.client.call_tool("calculate_chart", {"date": REFERENCE["date"],
+                "time": REFERENCE["time"], "name": "Referenzperson", "place_query": "Wien",
+                "perspective": "unknown"})
+            engine.assert_not_called()
+        self.assertFalse(response.isError, response.content)
+        self.assertEqual(response.structuredContent["status"], "needs_perspective")
+        self.assertEqual(response.structuredContent["place_id"], 2761369)
+        self.assertEqual(response.structuredContent["perspective"], "unknown")
+        self.assertEqual(response.structuredContent["input"], {
+            "name": "Referenzperson", "date": REFERENCE["date"], "time": REFERENCE["time"],
+            "time_quality": "exact", "place": "Wien, Vienna, Austria (AT)",
+            "timezone": REFERENCE["timezone"]})
+        self.assertIsNone(response.meta)
+        self.assertIn("NICHT selbst im Chat", response.content[0].text)
+        self.assertIn("Widget", response.content[0].text)
+        # Der zweite Aufruf wiederholt dieselbe Ortsangabe wie der erste: nur so nennt die
+        # fertige Karte denselben Ort wie diese Rückfrage.
+        self.assertIn('place_query="Wien"', response.content[0].text)
+        self.assertNotIn("lat=", response.content[0].text)
+        self.assertNotIn("lon=", response.content[0].text)
+        schema = next(t.outputSchema for t in (await self.client.list_tools()).tools
+                      if t.name == "calculate_chart")
+        jsonschema.validate(response.structuredContent, schema)
+
+    @with_place_client
+    async def test_perspective_detour_keeps_the_place_name_in_the_final_chart(self):
+        """Der Umweg über die Perspektivfrage darf den Ortsnamen nicht verlieren."""
+        first = await self.client.call_tool("calculate_chart", {"date": REFERENCE["date"],
+            "time": REFERENCE["time"], "name": "Referenzperson", "place_query": "Wien",
+            "perspective": "unknown"})
+        self.assertEqual(first.structuredContent["status"], "needs_perspective")
+        shown = first.structuredContent["input"]["place"]
+        with patch("enki.app.astro.calculate", side_effect=engine_result):
+            second = await self.client.call_tool("calculate_chart", {"date": REFERENCE["date"],
+                "time": REFERENCE["time"], "name": "Referenzperson",
+                "place_query": "Wien", "perspective": "self"})
+        self.assertFalse(second.isError, second.content)
+        self.assertEqual(second.structuredContent["status"], "calculated")
+        self.assertEqual(second.structuredContent["input"]["place"], shown)
+        self.assertEqual(second.structuredContent["perspective"], "self")
+
+    @with_place_client
+    async def test_coordinate_perspective_text_preserves_all_calculation_arguments(self):
+        with patch("enki.app.astro.calculate") as engine:
+            response = await self.client.call_tool("calculate_chart", {
+                **REFERENCE, "fold": 1, "perspective": "unknown"})
+            engine.assert_not_called()
+        self.assertFalse(response.isError, response.content)
+        text = response.content[0].text
+        for expected in ("lat=48.2082", "lon=16.3738", "timezone=Europe/Vienna",
+                         "node_mode=true", "fold=1"):
+            self.assertIn(expected, text)
+        self.assertIn("unverändert", text)
+        self.assertNotIn("lat", response.structuredContent)
+        self.assertNotIn("lon", response.structuredContent)
+        self.assertNotIn("lat", response.structuredContent["input"])
+        self.assertNotIn("lon", response.structuredContent["input"])
 
     @with_place_client
     async def test_unknown_id_and_combined_locations_are_german_errors(self):
@@ -102,7 +166,7 @@ class PlaceContractTests(unittest.IsolatedAsyncioTestCase):
         for location in locations:
             with patch("enki.app.astro.calculate", side_effect=engine_result) as engine:
                 response = await self.client.call_tool("calculate_chart", {"date": REFERENCE["date"],
-                    "time": REFERENCE["time"], "name": "Referenzperson", **location})
+                    "time": REFERENCE["time"], "name": "Referenzperson", "perspective": "self", **location})
             self.assertFalse(response.isError)
             self.assertNotIn("name", engine.call_args.args[0])
             self.assertNotIn("name", response.meta["chart"]["input"])

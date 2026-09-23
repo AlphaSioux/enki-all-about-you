@@ -25,7 +25,8 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
     async def test_alternate_name_is_shown_as_typed(self):
         with patch("enki.app.astro.calculate", side_effect=engine_result):
             response = await self.client.call_tool("calculate_chart", {
-                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "wien"})
+                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "wien",
+                "perspective": "self"})
         self.assertFalse(response.isError, response.content)
         self.assertEqual(response.structuredContent["input"]["place"], "Wien, Vienna, Austria (AT)")
 
@@ -33,7 +34,8 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
     async def test_all_aspects_reach_model_and_widget(self):
         with patch("enki.app.astro.calculate", side_effect=many_aspects):
             response = await self.client.call_tool("calculate_chart", {
-                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "Wien"})
+                "date": REFERENCE["date"], "time": REFERENCE["time"], "place_query": "Wien",
+                "perspective": "self"})
         self.assertFalse(response.isError, response.content)
         aspects = response.structuredContent["aspects"]
         self.assertEqual(len(aspects), 30)

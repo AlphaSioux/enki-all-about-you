@@ -36,6 +36,15 @@ export interface ChartOutput {
 }
 
 export interface ChoiceOutput { status: "needs_place_choice"; candidates: Place[]; perspective: Perspective }
+export interface PerspectiveOutput {
+  status: "needs_perspective";
+  input: {
+    name: string | null; date: string; time: string; time_quality: "exact" | "approximate";
+    place: string; timezone: string;
+  };
+  place_id: number | null;
+  perspective: Perspective;
+}
 export interface EmptyOutput { status: "empty" }
 
 export interface MenuOutput {
@@ -46,7 +55,7 @@ export interface MenuOutput {
   remaining: string[];
 }
 
-export type ToolOutput = ChartOutput | ChoiceOutput | EmptyOutput | MenuOutput;
+export type ToolOutput = ChartOutput | ChoiceOutput | PerspectiveOutput | EmptyOutput | MenuOutput;
 
 /** Vollständiges Rechenergebnis aus _meta.chart (nur Felder, die das Widget nutzt). */
 export interface FullChart {

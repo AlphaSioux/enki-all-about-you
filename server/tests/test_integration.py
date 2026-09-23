@@ -78,7 +78,8 @@ class ChartContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(p["place_id"] > 0 and p["match"] == "exact"
                             for p in response.structuredContent["candidates"]))
         self.assertIsNone(response.meta)
-        response = await self.client.call_tool("calculate_chart", {**args, "place_query": "Wien"})
+        response = await self.client.call_tool("calculate_chart", {**args, "place_query": "Wien",
+                                                                    "perspective": "self"})
         self.assertFalse(response.isError)
         self.assertIn("Stadtzentrum", response.structuredContent["input"]["assumption"])
         self.assertIn("discarded_alternatives", response.structuredContent["input"])
@@ -87,7 +88,8 @@ class ChartContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_selected_place_id_uses_index_label(self):
         candidate = (await self.client.call_tool("search_places", {"query": "Wien"})).structuredContent["candidates"][0]
         response = await self.client.call_tool("calculate_chart", {
-            "date": REFERENCE["date"], "time": REFERENCE["time"], "place_id": candidate["place_id"]})
+            "date": REFERENCE["date"], "time": REFERENCE["time"], "place_id": candidate["place_id"],
+            "perspective": "self"})
         self.assertFalse(response.isError)
         self.assertIn(candidate["name"], response.structuredContent["input"]["place"])
         self.assertIn(candidate["country_code"], response.structuredContent["input"]["place"])
@@ -104,7 +106,7 @@ class ChartContractTests(unittest.IsolatedAsyncioTestCase):
                  ({"timezone": "Unbekannt/Unbekannt"}, "IANA-Zeitzone")]
         for changed, expected in cases:
             with self.subTest(expected=expected):
-                response = await self.client.call_tool("calculate_chart", {**REFERENCE, **changed})
+                response = await self.client.call_tool("calculate_chart", {**REFERENCE, "perspective": "self", **changed})
                 self.assertTrue(response.isError)
                 self.assertIn(expected, response.content[0].text)
                 self.assertNotIn("Traceback", response.content[0].text)

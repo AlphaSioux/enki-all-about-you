@@ -16,7 +16,9 @@ def full_guide(perspective="unknown"):
     address = {
         "self": "perspective=self: Eigenes Horoskop, Anrede du. Keine Anrede-Rückfrage.",
         "other": "perspective=other: Andere Person, dritte Person mit Namen. Keine Anrede-Rückfrage.",
-        "unknown": "perspective=unknown: Einmal nach eigenem/fremdem Horoskop fragen, sofern aus der Nachricht nicht eindeutig.",
+        "unknown": ("perspective=unknown: calculate_chart jetzt mit perspective=unknown aufrufen. "
+                    "Die Perspektivfrage stellt ausschließlich das Widget mit zwei Knöpfen. Niemals selbst im Text fragen; "
+                    "auf die Wahl warten und calculate_chart dann erneut mit perspective=self/other und derselben place_id aufrufen."),
     }[perspective]
     return address + "\n\n" + "\n\n".join(_sources())
 

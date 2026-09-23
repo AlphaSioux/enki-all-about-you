@@ -96,7 +96,7 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
     @with_client
     async def test_unexpected_error_is_sanitized(self):
         with patch("enki.app.astro.calculate", side_effect=RuntimeError("private engine failure")):
-            response = await self.client.call_tool("calculate_chart", REFERENCE)
+            response = await self.client.call_tool("calculate_chart", {**REFERENCE, "perspective": "self"})
         self.assertTrue(response.isError)
         self.assertIn("Keine Ersatzberechnung", response.content[0].text)
         self.assertNotIn("private engine failure", response.content[0].text)

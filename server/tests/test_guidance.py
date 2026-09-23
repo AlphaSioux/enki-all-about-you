@@ -29,3 +29,6 @@ class GuidanceTests(unittest.TestCase):
             self.assertIn("Verbindliche Gewichtung", guide)
         self.assertIn("Keine Anrede-Rückfrage", full_guide("self"))
         self.assertIn("Keine Anrede-Rückfrage", full_guide("other"))
+        unknown = full_guide("unknown")
+        self.assertIn("Perspektivfrage stellt ausschließlich das Widget", unknown)
+        self.assertIn("Niemals selbst im Text fragen", unknown)
