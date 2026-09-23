@@ -27,7 +27,7 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_tool_contracts_and_resource(self):
         result = await self.client.list_tools()
         tools = {tool.name: tool for tool in result.tools}
-        self.assertEqual(set(tools), {"enki_open", "search_places", "calculate_chart", "open_sky_3d", "get_chapter_guide", "show_chapter_menu"})
+        self.assertEqual(set(tools), {"enki_open", "search_places", "calculate_chart", "get_chapter_guide", "show_chapter_menu"})
         for tool in tools.values():
             self.assertTrue(tool.annotations.readOnlyHint)
             self.assertFalse(tool.annotations.openWorldHint)

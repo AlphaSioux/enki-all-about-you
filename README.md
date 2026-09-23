@@ -78,27 +78,6 @@ Die Tests sind auch mit `unittest` kompatibel. Ohne Linux/Python 3.13 und das mi
 - Das Image läuft als Nicht-root-Nutzer mit dem unveränderten Linux-amd64-cp313-Wheel aus `vorlage/`; dessen Installation verlangt den hinterlegten SHA-256. Für andere Architekturen wird Docker-amd64-Emulation benötigt. Der Paketcode installiert niemals ein Ersatz-Wheel.
 - Initialisierung und sämtliche Swiss-Ephemeris-Aufrufe laufen auf einem festen Worker-Thread mit gemeinsamem Lock. Das schützt auch den unter Linux möglichen threadlokalen Ephemeridenzustand. Die Rechenmathematik bleibt unverändert; `python scripts/check_engine_port.py` prüft dies gegen die Vorlage.
 
-## Himmelsdaten für die 3D-Ansicht
-
-`open_sky_3d` öffnet den Geburtshimmel als eigene Vollbild-Ansicht (`ui://enki/sky-v1.html`). Der Blick beginnt am Geburtsort nach Süden: Milchstraße und Nebel bilden den Hintergrund, darüber liegen Katalogsterne bis zur 6. Größenklasse. Planeten erscheinen aus der Ferne als Lichtpunkte und beim Heranzoomen als texturierte, von der Richtung der berechneten Sonne beleuchtete Körper. Der Mond zeigt dadurch seinen beleuchteten Anteil. Horizont, Himmelsrichtungen, ein feines Tierkreisband, Hausmarken und die Achsen verbinden die Ansicht mit dem Horoskop; Aspektlinien sind standardmäßig ausgeschaltet. Sternbilder werden weder gezeichnet noch benannt.
-
-Alle Positionen stammen weiterhin ausschließlich aus dem Server-Rechenergebnis. Das Widget rechnet nur die in `astro3d.ts` dokumentierten Koordinaten in Raumrichtungen um. Bei einer Tagesgeburt blendet der Tageshimmel in 2,5 Sekunden zur Nacht über; mit reduzierter Bewegung beginnt die Ansicht direkt nachts. Die gemessene Bildrate wählt automatisch eine Qualitätsstufe, die anschließend von Hand umgestellt werden kann.
-
-Die Sterndaten liegen ohne Sternbilddaten als `widget/assets/sky.json` im Repository (5044 Sterne). Erzeugt werden sie mit `node tools/build-sky.mjs <rohdaten-ordner>` aus `stars.6.json`, HYG-Datenbank über [d3-celestial](https://github.com/ofrohn/d3-celestial), **CC BY-SA 4.0**.
-
-Die Laufzeittexturen werden beim Docker-Build von `widget/tools/build-sky-assets.py` geladen und in gehashte Dateien überführt. Lokal lässt sich derselbe Schritt aus `widget/` mit `npm run sky:assets` starten; dafür werden Python, Pillow und ImageMagick mit EXR-/WebP-Unterstützung benötigt. Die Milchstraße wird im linearen Farbraum mit Faktor **1,35** belichtet, per Reinhard-Kurve `x/(x+1)` tonwertkorrigiert und nach sRGB übertragen. Ausgegeben werden 4096×2048, 2048×1024 und eine eingebettete 512×256-Notfalltextur. `provenance.json` hält für jede Quelldatei URL, Quell- und Ausgabe-SHA-256, Abrufzeit und Lizenz fest. Zur Laufzeit gibt es keinen Download von Drittanbietern.
-
-Für externe Texturen muss `ENKI_PUBLIC_ORIGIN` auf die feste öffentliche HTTPS-Origin gesetzt werden, ohne Pfad oder Abfrage. Der Server liefert ausschließlich die im Manifest benannten Hashdateien unter `/himmel/<datei>` mit unveränderlichem Cache und CORS aus. Ohne diese Einstellung bleiben beide CSP-Listen leer, es erfolgt kein externer Abruf und die eingebettete Notfalltextur wird verwendet.
-
-Bild- und Datennachweise:
-
-- Milchstraße und Nebel: [NASA/Goddard Space Flight Center Scientific Visualization Studio – Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851); Gaia DR2: **ESA/Gaia/DPAC**.
-- Planetenoberflächen, Mond, Sonne und Saturnring: [Solar System Scope](https://www.solarsystemscope.com/textures/), **INOVE**, **CC BY 4.0**.
-- Pluto-Farbkarte PIA11707: **NASA/JPL-Caltech/JHUAPL/SwRI**.
-- Sternpositionen, Helligkeit und B−V-Farbindex: **HYG-Datenbank**, **CC BY-SA 4.0**.
-
-Die astrologischen Tierkreiszeichen folgen den Jahreszeiten, nicht dem heutigen Sternhimmel.
-
 ## Ortsdaten und Herkunft
 
 Die Ortssuche nutzt [GeoNames](https://download.geonames.org/export/dump/) (`cities500.zip`, `admin1CodesASCII.txt`, `countryInfo.txt`), lizenziert unter **CC BY 4.0**. Änderungen: Normalisierung der Namen und Aufbau eines SQLite-FTS5-Indexes. Länder- und Regionsbezeichnungen entsprechen GeoNames; deutsche Alternativnamen werden durchsucht.

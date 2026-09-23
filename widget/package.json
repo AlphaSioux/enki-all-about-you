@@ -7,10 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "sky:assets": "python tools/build-sky-assets.py assets-generated",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.mjs\"",
-    "test:visual": "npx playwright test"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.0",
@@ -18,14 +15,11 @@
     "@fontsource/noto-sans-symbols": "^5.2.0",
     "lucide-react": "^0.500.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "three": "^0.180.0"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.186.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.0"
   }

@@ -54,7 +54,7 @@ export interface FullChart {
   cusps: number[];
   axes: Record<string, { longitude: number }>;
   aspects: Aspect[];
-  /** Für die 3D-Ansicht: Zeitpunkt und Ort der Geburt. */
+  /** Zeitpunkt und Ort der Geburt aus dem Rechenergebnis. */
   jd_ut1?: number;
   input?: { lat?: number; lon?: number };
 }

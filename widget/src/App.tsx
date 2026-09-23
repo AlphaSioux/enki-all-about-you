@@ -62,7 +62,7 @@ function ChartView({ chart, host }: { chart: ChartOutput; host: HostSnapshot }) 
       <section className="card rise" aria-labelledby="wheel-h" style={{ animationDelay: "160ms" }}>
         <div className="section-head">
           <h2 id="wheel-h">{chart.perspective === "self" ? "Dein Horoskop-Rad" : "Horoskop-Rad"}</h2>
-          <WheelActions chart={chart} full={host.full} />
+          <WheelActions />
         </div>
         <div className="wheel-wrap">
           <Wheel data={data} aspects={host.full?.aspects ?? chart.aspects} label={label} />

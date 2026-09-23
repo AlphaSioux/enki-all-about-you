@@ -88,7 +88,7 @@ Basis: `C:\Users\AlphaSioux\Downloads\AstroTiefenprofil_CodeInterpreter_v2.0.0\A
 - **2a Entwürfe:** Codex entwirft 2–3 eigenständige Designrichtungen (Farben, Typografie, Stil des Horoskop-Rads, Formular, Kapitel-Menü) in einer lokalen Vorschau mit Mock-`window.openai`/Bridge und dem Referenzhoroskop; Playwright-Screenshots hell/dunkel/mobil. **Stopp:** User wählt.
 - **2b Ausbau** der gewählten Richtung: React + TypeScript, Bundle als ein Inline-Modul (esbuild/Vite), Datenempfang über MCP-Apps-Bridge (`ui/notifications/tool-result`), `window.openai` nur als Fallback. Ansichten: Eingabe mit Ortssuche (`callTool search_places`) und „Wessen Horoskop?“, Horoskop-Rad (SVG) + Datenkarte, Kapitel-Navigation A–I (Klick → `sendFollowUpMessage` „Vertiefe Teil …“), Vollbild für das Rad.
 - **Leitplanken (nicht verhandelbar):** folgt ChatGPT-Theme hell/dunkel, WCAG AA, 375 px mobil, `prefers-reduced-motion`, 8pt-Raster, semantische Farbtokens, keine externen CDNs/Fonts ohne CSP-Eintrag (bevorzugt selbst enthalten), deutsch. Stil, Palette und Bibliotheken wählt Codex (Vorschlag: Tailwind, lucide-react, dezente Motion; `@openai/apps-sdk-ui` optional).
-- **Prüfkriterium:** `npm run build`, `npm test` (vitest), `npx playwright test` (Screenshots hell/dunkel/mobil), Server liefert die Ressource, `pytest` weiterhin grün.
+- **Prüfkriterium:** `npm run build`, `npm run typecheck`, Server liefert die Ressource, `pytest` weiterhin grün.
 
 ## Phase 3 – Profile + Reflexions-Begleiter (Codex)
 

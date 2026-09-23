@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Orbit, Sparkles, Wind } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Sparkles, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
-import type { ChartOutput, FullChart, Perspective } from "../types";
+import type { ChartOutput, Perspective } from "../types";
 import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
-import { PUBLIC_ORIGIN, packChart, requestFullscreen, sendMessage } from "../bridge";
+import { requestFullscreen, sendMessage } from "../bridge";
 
 const BANNER_ALT = "Enki – All about You: Menschen ganzheitlich durch ihr Geburtshoroskop verstehen";
 
@@ -258,27 +258,11 @@ export function Balance({ chart }: { chart: ChartOutput }) {
   );
 }
 
-export function WheelActions({ chart, full }: { chart: ChartOutput; full: FullChart | null }) {
-  const [sent, setSent] = useState(false);
-  const open3d = async () => {
-    // Bevorzugt ein eigenes Fenster im Vollbild. Die Daten reisen im Adressanker mit und
-    // erreichen den Server nie. Blockiert der Browser das Fenster, übernimmt wie bisher Enki.
-    if (PUBLIC_ORIGIN && full) {
-      const url = `${PUBLIC_ORIGIN}/himmel3d#${await packChart({ output: chart, full })}`;
-      if (window.open(url, "_blank", "noopener,noreferrer")) return;
-    }
-    setSent(true);
-    await sendMessage(chart.perspective === "other" && chart.input.name
-      ? `Zeig mir den Geburtshimmel von ${chart.input.name} in 3D.`
-      : "Zeig mir meinen Geburtshimmel in 3D.");
-  };
+export function WheelActions() {
   return (
     <div className="wheel-actions">
       <button type="button" className="icon-btn" onClick={() => void requestFullscreen()}>
         <Maximize2 aria-hidden="true" />Vollbild
-      </button>
-      <button type="button" className="icon-btn accent" onClick={() => void open3d()} disabled={sent}>
-        {sent ? <Check aria-hidden="true" /> : <Orbit aria-hidden="true" />}{sent ? "Enki öffnet sie" : "In 3D erleben"}
       </button>
     </div>
   );
