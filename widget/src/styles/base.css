@@ -92,22 +92,49 @@ strong { font-weight: 600; }
 .icon-btn svg { width: 16px; height: 16px; }
 
 /* ── Elemente und Handlungsweise ── */
-.balance { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-@media (min-width: 640px) { .balance { grid-template-columns: 1fr 1fr; } }
-/* Abgegrenztes Feld in der Karte, damit die beiden Bereiche klar getrennt sind. */
-.panel { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--well-bg); border: 1px solid var(--border); box-shadow: var(--elev-well); display: grid; align-content: start; }
-.balance h3 { margin-bottom: var(--space-2); }
-.rows { display: grid; gap: var(--space-3); }
-.row { display: grid; grid-template-columns: 24px 1fr auto; align-items: start; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px solid transparent; }
+/* Zwei exakt gleich breite und gleich hohe Felder. */
+.balance { display: grid; gap: var(--space-4); grid-template-columns: 1fr; align-items: stretch; }
+@media (min-width: 640px) { .balance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.panel { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--well-bg); border: 1px solid var(--border); box-shadow: var(--elev-well);
+  display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-3); container-type: inline-size; }
+.panel-head { display: grid; gap: 2px; }
+.balance h3 { margin: 0; }
+.panel-head .scale { margin: 0; }
+/* Zeilen oben bündig in beiden Feldern; der Rest der Höhe geht an die Kernaussage unten.
+   So bleiben die Zeilen gleich hoch, obwohl links vier und rechts drei stehen. */
+.rows { display: grid; grid-auto-rows: max-content; gap: var(--space-2); align-content: start; }
+/* Schmales Feld: Balken bekommt eine eigene Zeile unter Name und Wert.
+   Ist Platz da, rutscht alles auf eine Linie. Beide Felder schalten gleichzeitig um,
+   weil sie immer gleich breit sind. */
+.row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 58px; grid-template-areas: "icon label value" "bar bar bar";
+  align-items: center; gap: 6px var(--space-3); min-height: 58px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 1px solid transparent;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+/* Symbol und Wert stehen auf Höhe des Namens, nicht auf halber Zeilenhöhe. */
+.row svg { grid-area: icon; align-self: start; margin-top: 3px; }
+.row .count { align-self: start; }
+.row .label { grid-area: label; }
+.row .count { grid-area: value; }
+.row .bar { grid-area: bar; }
+@container (min-width: 380px) {
+  .row { grid-template-columns: 22px minmax(0, 1.1fr) minmax(90px, 1fr) 58px; grid-template-areas: "icon label bar value"; row-gap: 0; }
+  .row svg, .row .count { align-self: center; margin-top: 0; }
+}
 .row.is-top { border-color: var(--hairline); background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised); }
-.row svg { width: 20px; height: 20px; margin-top: 2px; }
+.row svg { width: 20px; height: 20px; }
+.row .label { display: grid; gap: 1px; min-width: 0; }
 .row .name { font-weight: 600; display: block; }
-.row .meaning { font-size: 14px; color: var(--text-muted); display: block; margin-bottom: 6px; }
-.row .bar { height: 10px; border-radius: 999px; background: var(--well-bg); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--elev-well); }
-.row .fill { height: 100%; border-radius: inherit; transform-origin: left; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
-.row .count { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text-muted); white-space: nowrap; margin-top: 2px; }
+.row .meaning { font-size: 13.5px; line-height: 1.35; color: var(--text-muted); display: block; }
+.row .bar { height: 10px; border-radius: 999px; background: var(--well-bg); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--elev-well); display: block; }
+.row .fill { height: 100%; border-radius: inherit; transform-origin: left; display: block;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+/* Wert rechtsbündig auf fester Breite: die Zahlen stehen in beiden Spalten exakt untereinander. */
+.row .count { display: grid; justify-items: end; gap: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.row .count strong { font-size: 17px; font-weight: 600; }
+.row .count .of { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.panel-foot { display: grid; gap: var(--space-2); align-content: end; }
 /* Kernaussage als eigene erhabene Kachel im Feld. */
-.takeaway { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+.takeaway { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 3px solid var(--accent);
   background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised); }
 .takeaway strong { display: block; margin-bottom: 2px; }
 .howto { margin-top: var(--space-4); font-size: 14.5px; color: var(--text-muted); }
@@ -216,7 +243,57 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2);
 .row .fill { animation: grow 900ms var(--ease-out) both; }
 .wheel .zodiac { transform-origin: 200px 200px; animation: turn-in 1100ms var(--ease-out) both; }
 .wheel .planet { animation: fade 500ms var(--ease-out) both; }
-.wheel .aspects { animation: fade 900ms 500ms var(--ease-out) both; }
+
+/* Aspektlinien zeichnen sich einmal nach, als zoege sie jemand mit der Feder.
+   pathLength="1" im Markup macht die Laenge jeder Linie einheitlich. */
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.wheel .aspects { animation: fade 400ms 500ms var(--ease-out) both; }
+/* Nur durchgezogene Linien: bei gestrichelten wuerde das Muster verlorengehen. */
+.wheel .aspects line:not([stroke-dasharray]) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1300ms var(--ease-out) both; }
+.wheel .aspects line[stroke-dasharray] { animation: fade 700ms var(--ease-out) both; }
+
+/* Glanzstreifen: wandert einmal diagonal ueber jede Karte, wie Licht ueber poliertes Material. */
+@keyframes sheen { 0% { background-position: 130% 0; opacity: 0; } 16% { opacity: 1; } 100% { background-position: -50% 0; opacity: 0; } }
+.card::after, .hero::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background: linear-gradient(115deg, transparent 38%, var(--sheen) 47%, transparent 57%);
+  background-size: 260% 100%; background-repeat: no-repeat; opacity: 0;
+  animation: sheen 1500ms var(--ease-out) 560ms both;
+}
+
+/* Goldener Lichtsaum: atmet sehr langsam am staerksten Wert, am gewaehlten Kapitel und am Hauptknopf. */
+@keyframes breathe { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.85; } }
+.row.is-top, .chapter[aria-pressed="true"], .icon-btn.accent { position: relative; }
+.row.is-top::after, .chapter[aria-pressed="true"]::after, .icon-btn.accent::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 18px -3px var(--glow); animation: breathe 6.5s ease-in-out 1.6s infinite;
+}
+
+/* Kacheln heben sich beim Ueberfahren; auf dem Telefon beim Antippen. */
+.card, .trait, .fact, .takeaway, .row.is-top { transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+@media (hover: hover) {
+  .trait:hover, .fact:hover, .takeaway:hover { transform: translateY(-2px); box-shadow: var(--elev-raised-hover); }
+  .row.is-top:hover { transform: translateY(-1px); box-shadow: var(--elev-raised-hover); }
+}
+.trait:active, .fact:active, .takeaway:active { transform: translateY(0); }
+
+/* Ruhiger Farbschimmer hinter allem und eine feine Koernung als Materialtextur. */
+@keyframes drift { from { transform: translate3d(-2%, -1%, 0) scale(1.04); } to { transform: translate3d(2%, 2%, 0) scale(1.1); } }
+body::before {
+  content: ""; position: fixed; inset: -12%; z-index: -2; pointer-events: none; opacity: var(--aurora-strength);
+  background: radial-gradient(38% 30% at 22% 14%, var(--aurora-a), transparent 70%),
+              radial-gradient(42% 34% at 82% 78%, var(--aurora-b), transparent 72%);
+  animation: drift 48s ease-in-out infinite alternate;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain-strength);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  background-size: 160px 160px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card::after, .hero::after { display: none; }
+  .wheel .aspects line:not([stroke-dasharray]) { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .row.is-top::after, .chapter[aria-pressed="true"]::after, .icon-btn.accent::after { opacity: 0.5; }
 }

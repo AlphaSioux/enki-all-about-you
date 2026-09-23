@@ -128,7 +128,11 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
           const [x1, y1] = pt(position[a.a], R.aspect), [x2, y2] = pt(position[a.b], R.aspect);
           const style = ASPECT_STYLE[a.aspect];
           const width = Math.max(0.7, Math.min(1.8, 1.9 - a.orb_deg * 0.2));
-          return <line key={i} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={style.color} strokeWidth={width} strokeDasharray={style.dash} strokeLinecap="round" opacity="0.85" />;
+          // pathLength=1 macht alle Linien gleich lang: so zeichnen sie sich im Stylesheet
+          // gleichmäßig nach, unabhängig davon, wie weit die Planeten auseinanderstehen.
+          return <line key={i} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={style.color} strokeWidth={width}
+            strokeDasharray={style.dash} pathLength={style.dash ? undefined : 1} strokeLinecap="round" opacity="0.85"
+            style={{ animationDelay: `${600 + i * 28}ms` }} />;
         })}
       </g>
 

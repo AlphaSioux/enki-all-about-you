@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2, Mountain, Sparkles, Wind } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Anchor, ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets, Flame, MapPin, Maximize2,
+  Mountain, Play, Shuffle, Sparkles, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
 import type { ChartOutput, Perspective } from "../types";
 import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
@@ -155,6 +156,8 @@ export function Descendant({ chart }: { chart: ChartOutput }) {
 }
 
 const ELEMENT_ICON: Record<Element, typeof Flame> = { Feuer: Flame, Erde: Mountain, Luft: Wind, Wasser: Droplets };
+// Auch die Handlungsweisen bekommen ein Symbol, damit beide Spalten gleich gebaut sind.
+const QUALITY_ICON: Record<(typeof QUALITIES)[number], typeof Flame> = { kardinal: Play, fix: Anchor, "veränderlich": Shuffle };
 const ELEMENT_MEANING: Record<Element, string> = {
   Feuer: "Antrieb, Begeisterung, Mut", Erde: "Beständigkeit, Praxis, Verlässlichkeit",
   Luft: "Denken, Austausch, Kontakt", Wasser: "Gefühl, Intuition, Verbundenheit",
@@ -187,6 +190,44 @@ function strengths(top: Element[], who: string, verb: string) {
   return `Das heißt: ${who} ${verb} ${list}.`;
 }
 
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** Zählt einmal von null auf den Wert hoch; bei reduzierter Bewegung steht er sofort da. */
+function useCountUp(target: number, delay: number) {
+  const [shown, setShown] = useState(() => (reducedMotion() ? target : 0));
+  useEffect(() => {
+    if (reducedMotion()) { setShown(target); return; }
+    let frame = 0;
+    const start = performance.now() + delay;
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 800));
+      setShown(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    // Sicherheitsnetz: Liegt das Widget beim Laden außerhalb des Sichtbereichs, ruht
+    // requestAnimationFrame. Ohne diesen Wecker bliebe dann für immer null stehen.
+    const settle = window.setTimeout(() => setShown(target), delay + 1000);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(settle); };
+  }, [target, delay]);
+  return shown;
+}
+
+/** Eine Zeile der Balance: Symbol, Name, Balken und Wert auf einer Linie. */
+function BalanceRow({ icon: Icon, name, meaning, value, color, delay, top }: {
+  icon: typeof Flame; name: ReactNode; meaning: string; value: number; color: string; delay: number; top: boolean;
+}) {
+  const shown = useCountUp(value, delay);
+  return (
+    <div className={`row${top ? " is-top" : ""}`} role="listitem">
+      <Icon aria-hidden="true" style={{ color }} />
+      <span className="label"><span className="name">{name}</span><span className="meaning">{meaning}</span></span>
+      <span className="bar" aria-hidden="true"><span className="fill" style={{ width: `${value * 10}%`, background: color, animationDelay: `${delay}ms` }} /></span>
+      <span className="count"><strong>{shown}</strong><span className="of">von 10</span></span>
+    </div>
+  );
+}
+
 export function Balance({ chart }: { chart: ChartOutput }) {
   const v = voice(chart);
   const { elements, qualities } = balance(chart);
@@ -202,47 +243,38 @@ export function Balance({ chart }: { chart: ChartOutput }) {
       <p className="lead">Jedes Tierkreiszeichen gehört zu einem Element: Feuer, Erde, Luft oder Wasser. Hier {v.self ? "siehst du, wie sich deine" : "siehst du, wie sich die"} zehn Planeten darauf verteilen. Je mehr Planeten in einem Element stehen, desto stärker {v.self ? "prägt dich" : "prägt"} diese Energie.</p>
       <div className="balance">
         <div className="panel">
-          <h3>Elemente · {v.self ? "deine" : "die"} Grundenergie</h3>
-          <p className="scale">„3 von 10“ heißt: 3 {v.self ? "deiner" : "der"} 10 Planeten stehen in einem Zeichen dieses Elements.</p>
-          <div className="rows" role="list">
-            {ELEMENTS.map((e, i) => {
-              const Icon = ELEMENT_ICON[e];
-              const color = `var(--el-${e.toLowerCase()})`;
-              return (
-                <div className={`row${elements[e] === maxE ? " is-top" : ""}`} role="listitem" key={e}>
-                  <Icon aria-hidden="true" style={{ color }} />
-                  <div>
-                    <span className="name">{e}</span>
-                    <span className="meaning">{ELEMENT_MEANING[e]}</span>
-                    <div className="bar" aria-hidden="true"><div className="fill" style={{ width: `${elements[e] * 10}%`, background: color, animationDelay: `${250 + i * 80}ms` }} /></div>
-                  </div>
-                  <span className="count">{elements[e]} von 10</span>
-                </div>
-              );
-            })}
+          <div className="panel-head">
+            <h3>Elemente</h3>
+            <p className="scale">{v.self ? "Deine" : "Die"} Grundenergie. &#8222;3 von 10&#8220; heißt: 3 der 10 Planeten stehen in einem Zeichen dieses Elements.</p>
           </div>
-          <p className="takeaway"><strong>Die meisten Planeten stehen in {joinDe(topE)}.</strong> {v.self ? strengths(topE, "Du", "hast") : strengths(topE, chart.input.name ?? "Diese Person", "hat")}</p>
-          {lowE.length > 0 && (
-            <p className="takeaway soft"><strong>{joinDe(lowE)} {lowE.length > 1 ? "kommen" : "kommt"} seltener vor.</strong> Das ist keine Schwäche, sondern ein Bereich, den {v.subject} bewusst üben {v.self ? "kannst" : "kann"}: {lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie ")}.</p>
-          )}
-        </div>
-        <div className="panel">
-          <h3>Handlungsweise · wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}</h3>
-          <p className="scale">Jedes Zeichen hat außerdem eine Art zu handeln: anfangen, dranbleiben oder anpassen.</p>
           <div className="rows" role="list">
-            {QUALITIES.map(q => (
-              <div className={`row${qualities[q] === maxQ ? " is-top" : ""}`} role="listitem" key={q}>
-                <span aria-hidden="true" />
-                <div>
-                  <span className="name">{QUALITY_MEANING[q][0]} <span className="muted small">({q})</span></span>
-                  <span className="meaning">{QUALITY_MEANING[q][1]}</span>
-                  <div className="bar" aria-hidden="true"><div className="fill" style={{ width: `${qualities[q] * 10}%`, background: "var(--accent)" }} /></div>
-                </div>
-                <span className="count">{qualities[q]} von 10</span>
-              </div>
+            {ELEMENTS.map((e, i) => (
+              <BalanceRow key={e} icon={ELEMENT_ICON[e]} name={e} meaning={ELEMENT_MEANING[e]} value={elements[e]}
+                color={`var(--el-${e.toLowerCase()})`} delay={250 + i * 80} top={elements[e] === maxE} />
             ))}
           </div>
-          <p className="takeaway"><strong>Die meisten Planeten ({maxQ} von 10) stehen in Zeichen, die {joinDe(topQ.map(q => QUALITY_SIMPLE[q].verb))}.</strong> {topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</p>
+          <div className="panel-foot">
+            <p className="takeaway"><strong>Die meisten Planeten stehen in {joinDe(topE)}.</strong> {v.self ? strengths(topE, "Du", "hast") : strengths(topE, chart.input.name ?? "Diese Person", "hat")}</p>
+            {lowE.length > 0 && (
+              <p className="takeaway soft"><strong>{joinDe(lowE)} {lowE.length > 1 ? "kommen" : "kommt"} seltener vor.</strong> Das ist keine Schwäche, sondern ein Bereich, den {v.subject} bewusst üben {v.self ? "kannst" : "kann"}: {lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie ")}.</p>
+            )}
+          </div>
+        </div>
+        <div className="panel">
+          <div className="panel-head">
+            <h3>Handlungsweise</h3>
+            <p className="scale">Wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}. Jedes Zeichen hat eine Art zu handeln: anfangen, dranbleiben oder anpassen.</p>
+          </div>
+          <div className="rows" role="list">
+            {QUALITIES.map((q, i) => (
+              <BalanceRow key={q} icon={QUALITY_ICON[q]} value={qualities[q]} color="var(--accent)"
+                name={<>{QUALITY_MEANING[q][0]} <span className="muted small">({q})</span></>}
+                meaning={QUALITY_MEANING[q][1]} delay={250 + i * 80} top={qualities[q] === maxQ} />
+            ))}
+          </div>
+          <div className="panel-foot">
+            <p className="takeaway"><strong>Die meisten Planeten ({maxQ} von 10) stehen in Zeichen, die {joinDe(topQ.map(q => QUALITY_SIMPLE[q].verb))}.</strong> {topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</p>
+          </div>
         </div>
       </div>
       <details className="howto">
