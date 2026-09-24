@@ -42,7 +42,8 @@ export function App() {
     return <main className="enki"><Hero /><PlaceChoice candidates={output.candidates} /><Footer /></main>;
   }
   if (output?.status === "needs_perspective") {
-    return <main className="enki"><Hero /><PerspectiveChoice output={output} /><Footer /></main>;
+    // Ohne Banner: Die Zwischenfrage soll allein stehen, der Banner gehört zur fertigen Analyse.
+    return <main className="enki"><PerspectiveChoice output={output} /><Footer /></main>;
   }
   if (output?.status === "calculated") return <ChartView chart={output} host={host} />;
   return <main className="enki"><Hero /><Welcome /><Footer /></main>;
