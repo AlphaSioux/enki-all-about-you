@@ -10,6 +10,14 @@ Status: Phase 1 implementiert: Rechenkern, Offline-Ortssuche, vier MCP-Tools und
 
 ## Lokal starten
 
+**Kurzweg:** Ist alles einmal eingerichtet (Schritte 1 und 4 unten), genügt ein Doppelklick auf
+`Enki starten.cmd`. Das Skript startet bei Bedarf Docker Desktop, den Container und den
+ngrok-Tunnel als eigenständigen Prozess und prüft mit dem Rauchtest. Nach Code-Änderungen
+`Enki starten.cmd -Build`, zum Beenden `Enki stoppen.cmd`. Die Tunnel-Domain kommt aus
+`ENKI_NGROK_DOMAIN` in der `.env`, sonst aus der Vorgabe im Skript.
+
+Ausführlich:
+
 Voraussetzungen: Docker Desktop mit Linux-Containern und ngrok mit bereits eingerichtetem Konto und fester Domain. Im Projektverzeichnis eine PowerShell öffnen. Der erste Build lädt Python-Abhängigkeiten und GeoNames-Ortsdaten; die laufende Anwendung benötigt dafür keinen Internetzugang.
 
 1. Eine lokale Konfiguration erstellen (eine bestehende `.env` nicht überschreiben):
