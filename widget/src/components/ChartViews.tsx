@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Variante A: kompakte Karte im Chat, ausführliche Ansicht im Vollbild (Rad links, Reiter rechts).
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { AlertTriangle, ArrowRight, CalendarDays, Clock, MapPin, Maximize2, Minimize2, Pencil, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, Clock, MapPin, Maximize2, Minimize2, Pencil, Pointer, RotateCcw, X } from "lucide-react";
 import type { Aspect, ChartOutput, FullChart } from "../types";
 import { SIGN_KEYWORDS, formatDate, glyph, wheelData } from "../astro";
 import { BODY_THEMES, ascendantNearCusp, aspectsOf, formatOrb } from "../insights";
@@ -9,17 +9,44 @@ import { Highlights, Positions } from "./Panels";
 import { positionText } from "../texts";
 import { loadWidgetState, requestFullscreen, requestInline, saveWidgetState, sendMessage, type DisplayMode } from "../bridge";
 import { Wheel, WheelLegend } from "./Wheel";
+import type { WheelIntro } from "./WheelFx";
 import { Balance, BigThree, Chapters, Descendant, Footer, Hero, nextPart, partTitle, shortPlace } from "./Sections";
 
 /* ── Gemeinsame Hilfen ── */
 
+/** Kurzer Schlüssel pro Horoskop, ohne Klartextdaten. */
+function chartHash(chart: ChartOutput) {
+  let h = 5381;
+  for (const ch of `${chart.input.utc}|${chart.input.place}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
+  return h.toString(36);
+}
+
+type IntroSeen = Partial<Record<"card" | "full", boolean>>;
+
+/** Die große Einspielung des Rads läuft pro Horoskop und Ansicht einmal, danach leuchtet das Rad nur auf.
+    Als gesehen gilt sie erst, wenn sie sichtbar begonnen hat (Rückmeldung des Rads). */
+function useIntro(chart: ChartOutput, view: "card" | "full", first: WheelIntro): [WheelIntro, () => void] {
+  const key = `intro-${chartHash(chart)}`;
+  const [intro] = useState<WheelIntro>(() => loadWidgetState<IntroSeen>(key)?.[view] ? "glow" : first);
+  const markSeen = useCallback(() => {
+    const seen = loadWidgetState<IntroSeen>(key) ?? {};
+    if (!seen[view]) saveWidgetState(key, { ...seen, [view]: true });
+  }, [key, view]);
+  return [intro, markSeen];
+}
+
+const LONG_DATE = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Widmung in der Mitte des Rads: Geburtstag, Uhrzeit und Ort (nur der Ortsname, ohne Land). */
+function dedication({ input }: ChartOutput): [string, string] {
+  const born = new Date(`${input.date}T00:00:00Z`);
+  const day = Number.isNaN(born.getTime()) ? formatDate(input.date) : LONG_DATE.format(born);
+  return [day, `${input.time_quality === "approximate" ? "ca. " : ""}${input.time.slice(0, 5)} · ${shortPlace(input.place).split(",")[0]}`];
+}
+
 /** Merkt sich pro Horoskop, welche Kapitel schon angefragt wurden (ohne Klartextdaten im Schlüssel). */
 function useAsked(chart: ChartOutput) {
-  const key = useMemo(() => {
-    let h = 5381;
-    for (const ch of `${chart.input.utc}|${chart.input.place}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
-    return `asked-${h.toString(36)}`;
-  }, [chart]);
+  const key = useMemo(() => `asked-${chartHash(chart)}`, [chart]);
   const [asked, setAsked] = useState<string[]>(() => loadWidgetState<string[]>(key) ?? []);
   const mark = useCallback((id: string) => {
     setAsked(prev => {
@@ -173,12 +200,13 @@ export function CompactCard({ chart, full, onExpand }: { chart: ChartOutput; ful
   const data = useMemo(() => wheelData(chart, full), [chart, full]);
   const aspects = full?.aspects ?? chart.aspects;
   const self = chart.perspective === "self";
+  const [intro, introSeen] = useIntro(chart, "card", "short");
   return (
     <main className="enki" data-mode="inline">
       <Hero />
       <section className="card compact rise" aria-labelledby="cc-h">
         <button type="button" className="compact-wheel" onClick={onExpand} aria-label="Ganzes Horoskop öffnen">
-          <Wheel data={data} aspects={aspects} label={wheelLabel(chart)} />
+          <Wheel data={data} aspects={aspects} label={wheelLabel(chart)} intro={intro} onIntroStart={introSeen} />
         </button>
         <div className="compact-body">
           <span className="kicker">{self ? "Dein Geburtshoroskop" : "Geburtshoroskop"}</span>
@@ -211,6 +239,11 @@ export function FullView({ chart, full, mode, onCollapse }: {
   const data = useMemo(() => wheelData(chart, full), [chart, full]);
   const aspects = full?.aspects ?? chart.aspects;
   const { asked, mark } = useAsked(chart);
+  const [intro, introSeen] = useIntro(chart, "full", "full");
+  const [replay, setReplay] = useState(0);
+  // Steht das Rad, leuchtet der Tipp-Hinweis einmal auf und ein Planet pulsiert.
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
   const [tab, setTab] = useState<TabId>(() => loadWidgetState<TabId>("tab") ?? "overview");
   // Eine gemeinsame Auswahl für Rad und Positionen: Was im Rad gedrückt wird, klappt die Zeile auf und umgekehrt.
   const [selected, setSelected] = useState<string | null>(null);
@@ -260,16 +293,19 @@ export function FullView({ chart, full, mode, onCollapse }: {
       <div className="fv">
         <aside className="fv-wheel" aria-label="Horoskop-Rad">
           <div className="card wheel-card">
-            <Wheel data={data} aspects={aspects} label={wheelLabel(chart)} active={active}
-              onPick={pick} />
+            <button type="button" className="icon-btn wheel-replay" onClick={() => { setReady(false); setReplay(n => n + 1); }} aria-label="Animation nochmal abspielen">
+              <RotateCcw aria-hidden="true" />Nochmal
+            </button>
+            <Wheel key={replay} data={data} aspects={aspects} label={wheelLabel(chart)} active={active}
+              onPick={pick} intro={replay ? "full" : intro} skippable dedication={dedication(chart)} onIntroStart={introSeen} beckon onReady={onReady} />
             <WheelLegend />
             {wide && (
               <div className="planet-panel" aria-live="polite">
                 {active ? <PlanetDetails chart={chart} name={active} aspects={aspects} />
-                  : <p className="small muted"><Sparkles aria-hidden="true" />Drücke auf einen Planeten: Zeichen, Haus und seine Aspekte erscheinen hier.</p>}
+                  : <p className={`small muted${ready ? " is-ready" : ""}`}><Pointer aria-hidden="true" />Drücke auf einen Planeten: Zeichen, Haus und seine Aspekte erscheinen hier.</p>}
               </div>
             )}
-            {!wide && <p className="small muted wheel-hint">Tippe auf einen Planeten für Details.</p>}
+            {!wide && <p className={`wheel-hint${ready ? " is-ready" : ""}`}><Pointer aria-hidden="true" />Tippe auf einen Planeten für Details.</p>}
           </div>
         </aside>
 
@@ -288,7 +324,7 @@ export function FullView({ chart, full, mode, onCollapse }: {
             {tab === "overview" && (
               <>
                 <AccuracyNote chart={chart} full={full} />
-                <Highlights chart={chart} aspects={aspects} />
+                <Highlights chart={chart} aspects={aspects} onChapters={() => { choose("chapters"); tabRefs.current[0]?.parentElement?.scrollIntoView({ block: "start" }); }} />
                 <BigThree chart={chart} />
                 <Descendant chart={chart} />
                 <div className="next-row"><NextButton chart={chart} asked={asked} onAsk={mark} className="primary invite" /></div>

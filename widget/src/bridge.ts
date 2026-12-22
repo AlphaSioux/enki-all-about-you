@@ -15,6 +15,19 @@ interface OpenAiGlobals {
   callTool?: (name: string, args: Record<string, unknown>) => Promise<{ structuredContent?: unknown }>;
   requestDisplayMode?: (args: { mode: "inline" | "fullscreen" | "pip" }) => Promise<unknown>;
   notifyIntrinsicHeight?: (height: number) => void;
+  safeArea?: { insets?: Insets } | null;
+}
+
+type Insets = { top?: number; right?: number; bottom?: number; left?: number };
+
+/** Vom Host gemeldete Freiräume (z. B. das Eingabefeld von ChatGPT) als CSS-Variablen --host-inset-*. */
+function applyInsets(value: unknown) {
+  if (!value || typeof value !== "object") return;
+  const v = value as Insets;
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    const n = v[side];
+    if (typeof n === "number" && Number.isFinite(n) && n >= 0) document.documentElement.style.setProperty(`--host-inset-${side}`, `${Math.round(n)}px`);
+  }
 }
 
 declare global {
@@ -76,6 +89,7 @@ function readGlobals() {
   if (theme) patch.theme = theme;
   const mode = asMode(o.displayMode);
   if (mode && mode !== snapshot.mode) patch.mode = mode;
+  applyInsets(o.safeArea?.insets);
   if (!bridgeResult && o.toolOutput) {
     patch.output = o.toolOutput;
     patch.full = o.toolResponseMetadata?.chart ?? null;
@@ -100,6 +114,7 @@ export function startBridge() {
       if (theme) emit({ theme });
       const mode = asMode(msg.result.hostContext?.displayMode);
       if (mode) emit({ mode });
+      applyInsets(msg.result.hostContext?.safeAreaInsets);
       post({ method: "ui/notifications/initialized", params: {} });
       return;
     }
@@ -117,6 +132,7 @@ export function startBridge() {
       if (theme) emit({ theme });
       const mode = asMode(msg.params?.displayMode);
       if (mode) emit({ mode });
+      applyInsets(msg.params?.safeAreaInsets);
     }
   });
   // Browser-Vollbild (Ersatzweg ohne Host) zählt ebenfalls als Vollbild.

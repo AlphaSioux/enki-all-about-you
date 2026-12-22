@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Inhalte der Vollbild-Reiter: „Was dich besonders macht“ und die aufklappbaren Positionen.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronDown, Lightbulb, Link2, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, Lightbulb, Link2, MessageCircle, Sparkles } from "lucide-react";
+import { descendantPrompt } from "./Sections";
 import type { Aspect, ChartOutput } from "../types";
 import { SIGN_GLYPHS, SIGN_KEYWORDS, glyph, signIndex } from "../astro";
 import { ASPECT_MEANING, BODY_THEMES, formatOrb, highlights, type Highlight } from "../insights";
@@ -16,7 +17,37 @@ const ASPECT_PREP: Record<string, string> = {
 
 interface HighlightView { icon: ReactNode; title: string; badge: string; text: string; everyday?: string | null }
 
-function describe(h: Highlight, self: boolean): HighlightView {
+/** Kurzes Hauptwort pro Faktor, damit der Aspekt-Satz persönlich und einfach klingt. g: grammatisches Geschlecht. */
+const FACTOR_NOUN: Record<string, { n: string; g: "m" | "f" | "n" }> = {
+  Sonne: { n: "Wesenskern", g: "m" }, Mond: { n: "Gefühlsleben", g: "n" }, Merkur: { n: "Denken", g: "n" },
+  Venus: { n: "Liebesstil", g: "m" }, Mars: { n: "Antrieb", g: "m" }, Jupiter: { n: "Optimismus", g: "m" },
+  Saturn: { n: "Pflichtgefühl", g: "n" }, Uranus: { n: "Freiheitsdrang", g: "m" }, Neptun: { n: "Intuition", g: "f" },
+  Pluto: { n: "Tiefgang", g: "m" }, Mondknoten: { n: "Entwicklungsweg", g: "m" }, Chiron: { n: "Heilungsthema", g: "n" },
+  Lilith: { n: "Eigensinn", g: "m" }, AC: { n: "Ausstrahlung", g: "f" }, MC: { n: "Lebensziel", g: "n" },
+};
+const det = (g: "m" | "f" | "n", self: boolean, cap = true) => {
+  const w = self ? (g === "f" ? "deine" : "dein") : g === "f" ? "die" : g === "n" ? "das" : "der";
+  return cap ? w[0].toUpperCase() + w.slice(1) : w;
+};
+const ASPECT_LINK: Record<string, { self: string; other: string }> = {
+  Konjunktion: { self: "Beides ist eng verbunden und wirkt bei dir wie eine einzige Kraft.", other: "Beides ist eng verbunden und wirkt wie eine einzige Kraft." },
+  Sextil: { self: "Beides ergänzt sich gut, wenn du es bewusst einsetzt.", other: "Beides ergänzt sich gut, wenn es bewusst eingesetzt wird." },
+  Quadrat: { self: "Beides reibt sich. Das kostet manchmal Kraft, treibt dich aber auch an.", other: "Beides reibt sich. Das kostet manchmal Kraft, treibt aber auch an." },
+  Trigon: { self: "Beides fließt leicht zusammen und ist eine natürliche Stärke von dir.", other: "Beides fließt leicht zusammen und ist eine natürliche Stärke." },
+  Quinkunx: { self: "Beides passt nicht von selbst zusammen und will von dir immer wieder abgestimmt werden.", other: "Beides passt nicht von selbst zusammen und will immer wieder abgestimmt werden." },
+  Opposition: { self: "Beides zieht dich in verschiedene Richtungen. Deine Aufgabe ist, einen Ausgleich zu finden.", other: "Beides zieht in verschiedene Richtungen. Die Aufgabe ist, einen Ausgleich zu finden." },
+};
+const ASPECT_EVERYDAY: Record<string, { self: string; other: string }> = {
+  Konjunktion: { self: "Was du hier tust, tust du mit ganzer Kraft – im Guten wie im Übertriebenen.", other: "Hier wird mit ganzer Kraft gehandelt – im Guten wie im Übertriebenen." },
+  Sextil: { self: "Kleine bewusste Schritte bringen hier schnell viel.", other: "Kleine bewusste Schritte bringen hier schnell viel." },
+  Quadrat: { self: "Wenn es hakt, hilft oft genau diese Reibung, um weiterzukommen.", other: "Wenn es hakt, hilft oft genau diese Reibung, um weiterzukommen." },
+  Trigon: { self: "Das gelingt dir oft, ohne dass du darüber nachdenkst.", other: "Das gelingt oft, ohne lange darüber nachzudenken." },
+  Quinkunx: { self: "Kleine Anpassungen wirken hier besser als große Entscheidungen.", other: "Kleine Anpassungen wirken hier besser als große Entscheidungen." },
+  Opposition: { self: "Du pendelst manchmal zwischen beiden Seiten – die Mitte findest du im Austausch mit anderen.", other: "Es pendelt manchmal zwischen beiden Seiten – die Mitte entsteht im Austausch mit anderen." },
+};
+const tightness = (orb: number) => (orb < 1 ? "sehr eng" : orb < 3 ? "eng" : "spürbar");
+
+function describe(h: Highlight, self: boolean, chart: ChartOutput): HighlightView {
   switch (h.kind) {
     case "house":
       return {
@@ -46,11 +77,26 @@ function describe(h: Highlight, self: boolean): HighlightView {
     }
     case "aspect": {
       const a = h.aspect;
+      const signOf = (n: string) => chart.planets[n]?.sign ?? chart.axes[n]?.sign;
+      // Ein Satz pro Seite mit dem Zeichen aus diesem Horoskop; fehlt etwas, bleibt der allgemeine Satz.
+      const side = (n: string) => {
+        const noun = FACTOR_NOUN[n];
+        const sign = signOf(n);
+        const style = sign ? SIGN_STYLE[sign] : undefined;
+        return noun && sign && style ? `${det(noun.g, self)} ${noun.n} (${factorName(n)} in ${sign}) ist ${style}.` : null;
+      };
+      const sa = side(a.a);
+      const sb = side(a.b);
+      const link = ASPECT_LINK[a.aspect];
+      const daily = ASPECT_EVERYDAY[a.aspect];
       return {
         icon: <Link2 />,
         title: `${factorName(a.a)} und ${factorName(a.b)} ${ASPECT_PREP[a.aspect] ?? a.aspect}`,
-        badge: `Orb ${formatOrb(a.orb_deg)}`,
-        text: `${factorName(a.a)} (${BODY_THEMES[a.a] ?? a.a}) und ${factorName(a.b)} (${BODY_THEMES[a.b] ?? a.b}): Die beiden ${ASPECT_MEANING[a.aspect]}. Es ist der engste Aspekt im Horoskop und wirkt deshalb besonders stark.`,
+        badge: tightness(a.orb_deg),
+        text: sa && sb && link
+          ? `${sa} ${sb} ${self ? link.self : link.other} Es ist der engste Aspekt ${self ? "in deinem" : "im"} Horoskop (Orb ${formatOrb(a.orb_deg)}).`
+          : `${factorName(a.a)} (${BODY_THEMES[a.a] ?? a.a}) und ${factorName(a.b)} (${BODY_THEMES[a.b] ?? a.b}): Die beiden ${ASPECT_MEANING[a.aspect]}. Es ist der engste Aspekt im Horoskop und wirkt deshalb besonders stark.`,
+        everyday: daily ? (self ? daily.self : daily.other) : null,
       };
     }
     case "element":
@@ -71,12 +117,19 @@ function describe(h: Highlight, self: boolean): HighlightView {
   }
 }
 
-export function Highlights({ chart, aspects }: { chart: ChartOutput; aspects: Aspect[] }) {
+export function Highlights({ chart, aspects, onChapters }: { chart: ChartOutput; aspects: Aspect[]; onChapters?: () => void }) {
   const [sent, setSent] = useState(false);
+  const [dcSent, setDcSent] = useState(false);
   const items = highlights(chart, aspects);
   if (!items.length) return null;
   const self = chart.perspective !== "other";
-  const views = items.map(h => describe(h, self));
+  const views = items.map(h => describe(h, self, chart));
+  const dcPrompt = descendantPrompt(chart);
+  const askDc = async () => {
+    if (!dcPrompt) return;
+    setDcSent(true);
+    await sendMessage(dcPrompt);
+  };
   const ask = async () => {
     setSent(true);
     const list = views.map(v => v.title).join("; ");
@@ -93,23 +146,37 @@ export function Highlights({ chart, aspects }: { chart: ChartOutput; aspects: As
       <ul className="hl-list">
         {views.map((v, i) => (
           <li key={i} className="hl-card">
-            <span className="hl-icon" aria-hidden="true">{v.icon}</span>
-            <div className="hl-body">
-              <div className="hl-top">
-                <h3 className="hl-title">{v.title}</h3>
-                <span className="hl-badge">{v.badge}</span>
-              </div>
-              <p className="hl-text">{v.text}</p>
-              {v.everyday && <p className="hl-everyday"><Lightbulb aria-hidden="true" /><span><strong>Im Alltag:</strong> {v.everyday}</span></p>}
+            {/* Symbol klein in der Titelzeile: Der Text darunter nutzt die volle Breite der Kachel. */}
+            <div className="hl-top">
+              <span className="hl-icon" aria-hidden="true">{v.icon}</span>
+              <h3 className="hl-title">{v.title}</h3>
+              <span className="hl-badge">{v.badge}</span>
             </div>
+            <p className="hl-text">{v.text}</p>
+            {v.everyday && <p className="hl-everyday"><Lightbulb aria-hidden="true" /><span><strong>Im Alltag:</strong> {v.everyday}</span></p>}
           </li>
         ))}
       </ul>
-      <button type="button" className="primary invite hl-ask" onClick={() => void ask()} disabled={sent}>
-        {sent ? <Check aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
-        {sent ? "Enki vertieft es im Chat" : "Im Chat vertiefen"}
-        {!sent && <ArrowRight aria-hidden="true" />}
-      </button>
+      <div className="hl-actions">
+        <button type="button" className="primary invite hl-ask" onClick={() => void ask()} disabled={sent}>
+          {sent ? <Check aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+          {sent ? "Enki vertieft es im Chat" : "Im Chat vertiefen"}
+          {!sent && <ArrowRight aria-hidden="true" />}
+        </button>
+        <div className="hl-more">
+          {dcPrompt && (
+            <button type="button" className="icon-btn accent" onClick={() => void askDc()} disabled={dcSent}>
+              {dcSent ? <Check aria-hidden="true" /> : <MessageCircle aria-hidden="true" />}
+              {dcSent ? "Enki erklärt es im Chat" : "Deszendent genau erklären"}
+            </button>
+          )}
+          {onChapters && (
+            <button type="button" className="icon-btn accent beckon-btn" onClick={onChapters}>
+              <BookOpen aria-hidden="true" />Kapitel auswählen
+            </button>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -123,7 +190,7 @@ export function Positions({ chart, open, onToggle }: { chart: ChartOutput; open:
     if (!open) return;
     const li = listRef.current?.querySelector<HTMLElement>(`[data-name="${CSS.escape(open)}"]`);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    li?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    li?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   }, [open]);
   const rows = [
     ...Object.entries(chart.planets).map(([n, p]) => ({ name: n, sign: p.sign, display: p.display, house: p.house as number | null, retrograde: p.retrograde as boolean | null })),

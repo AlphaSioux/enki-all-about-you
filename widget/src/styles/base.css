@@ -141,9 +141,9 @@ strong { font-weight: 600; }
 .takeaway.soft { border: 1px dashed var(--border); border-left: 3px solid var(--text-muted); background: var(--well-bg); box-shadow: var(--elev-well); }
 
 /* ── Kapitel ── */
-.chapters { display: grid; gap: var(--space-2); grid-template-columns: 1fr; }
-@media (min-width: 480px) { .chapters { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 700px) { .chapters { grid-template-columns: repeat(3, 1fr); } }
+/* Spaltenzahl richtet sich nach dem Platz der Karte, nicht nach dem Fenster: nichts läuft seitlich hinaus. */
+.chapters { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.chapter > * { min-width: 0; }
 /* Kapitel-Kachel: erhaben, hebt sich beim Überfahren, gibt beim Drücken sichtbar nach. */
 .chapter { display: grid; grid-template-columns: 38px 1fr; gap: var(--space-3); align-items: center; text-align: left; min-height: 62px; padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--border); color: var(--text); cursor: pointer; font: inherit;
   background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised);
@@ -231,20 +231,104 @@ input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* ── Bewegung ── */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes turn-in { from { opacity: 0; transform: rotate(-24deg) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes w-fade { from { opacity: 0; } }
 .rise { animation: rise var(--dur-slow) var(--ease-out) both; }
 .row .fill { animation: grow 900ms var(--ease-out) both; }
-.wheel .zodiac { transform-origin: 200px 200px; animation: turn-in 1100ms var(--ease-out) both; }
-.wheel .planet { animation: fade 500ms var(--ease-out) both; }
 
-/* Aspektlinien zeichnen sich einmal nach, als zoege sie jemand mit der Feder.
-   pathLength="1" im Markup macht die Laenge jeder Linie einheitlich. */
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.wheel .aspects { animation: fade 400ms 500ms var(--ease-out) both; }
-/* Nur durchgezogene Linien: bei gestrichelten wuerde das Muster verlorengehen. */
-.wheel .aspects line:not([stroke-dasharray]) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1300ms var(--ease-out) both; }
-.wheel .aspects line[stroke-dasharray] { animation: fade 700ms var(--ease-out) both; }
+/* ── Rad-Einspielung „Funke zieht die Bahn“ ──
+   Grundzeiten in ms ab Start, skaliert mit --intro-k (Tempo; Zeitraffer in der Chat-Karte).
+   --d steht im Markup: der Moment, in dem der Funke das Element erreicht.
+   Keyframes beschreiben nur den Weg, ihr Ende ist immer der Ruhezustand des Rads:
+   faellt die Klasse weg (Ende oder Antippen), springt nichts. */
+.wheel-stage { display: grid; width: 100%; }
+.wheel-stage > .wheel { grid-area: 1 / 1; }
+/* Wartet, bis das Rad im Blick ist; die Animationen stehen solange auf ihrem ersten Bild. */
+.wheel-stage.is-waiting * { animation-play-state: paused !important; }
+.wheel-fx { pointer-events: none; will-change: transform; }
+.wheel.intro-full, .wheel-fx.fx-full { --intro-k: var(--intro-tempo, 1.43); }
+.wheel.intro-short, .wheel-fx.fx-short { --intro-k: calc(var(--intro-tempo, 1.43) * 0.48); }
+.wheel.intro-glow, .wheel-fx.fx-glow { --intro-k: 1; }
+.wheel.intro *, .wheel-fx * { --at: calc(var(--d, 0) * var(--intro-k) * 1ms); }
+.card:has(.wheel-stage)::after { animation: none; }
+
+.wheel.intro { animation: w-fade calc(700ms * var(--intro-k)) var(--ease-out) both; }
+.wheel.intro .ring-part { animation: w-ring calc(3500ms * var(--intro-k)) linear both; }
+@keyframes w-ring { from, 86% { opacity: 0.22; } }
+.wheel.intro .sector { animation: w-sector calc(900ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+@keyframes w-sector { from { opacity: 0.3; } 25% { opacity: 1; fill: var(--wheel-flare); } }
+.wheel.intro .sign { transform-box: fill-box; transform-origin: center; animation: w-sign calc(1000ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+@keyframes w-sign { from { opacity: 0.18; } 28% { opacity: 1; fill: var(--spark-core); transform: scale(1.3); } }
+.wheel.intro .tick { animation: w-tick calc(800ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+@keyframes w-tick { from { opacity: 0.15; } 30% { opacity: 1; stroke: var(--spark-mid); } }
+.wheel.intro .cusp { stroke-dasharray: 1; animation: w-cusp calc(700ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+@keyframes w-cusp { from { stroke-dashoffset: 1; stroke: var(--spark-mid); } 45% { stroke: var(--spark-mid); } }
+.wheel.intro .house-num, .wheel.intro .label, .wheel.intro .planet > line {
+  animation: w-fade calc(500ms * var(--intro-k)) var(--ease-out) calc(var(--at) + 250ms * var(--intro-k)) both;
+}
+.wheel.intro .axis line { stroke-dasharray: 1; animation: draw calc(600ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+/* Gestrichelte Aspekte nur einblenden: ein Zeichnen wuerde ihr Muster ueberschreiben. */
+.wheel.intro .aspects line:not([stroke-dasharray]) { stroke-dasharray: 1; animation: draw calc(500ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+.wheel.intro .aspects line[stroke-dasharray] { animation: w-fade calc(500ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+.wheel.intro .pop { transform-box: fill-box; transform-origin: center; animation: w-pop calc(700ms * var(--intro-k)) cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) both; }
+@keyframes w-pop { from { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.15); } }
+.wheel.intro .sun-rays, .wheel.intro .moon-halo { transform-box: fill-box; transform-origin: center; }
+.wheel.intro .sun-rays { animation: w-rays calc(1400ms * var(--intro-k)) var(--ease-out) calc(var(--at) + 150ms * var(--intro-k)) both; }
+@keyframes w-rays { from { opacity: 0; transform: rotate(-45deg) scale(0.6); } }
+.wheel.intro .moon-halo { animation: w-moon calc(1400ms * var(--intro-k)) var(--ease-out) calc(var(--at) + 150ms * var(--intro-k)) both; }
+@keyframes w-moon { from { opacity: 0; } 40% { opacity: 1; transform: scale(1.14); } }
+.wheel.intro-glow { animation: w-glow 600ms var(--ease-out) both; }
+@keyframes w-glow { from { opacity: 0.6; transform: scale(0.985); } }
+/* Nach dem Antippen: weich landen statt hart schneiden. */
+.wheel.intro-land { animation: w-land 300ms var(--ease-out) both; }
+@keyframes w-land { from { opacity: 0.45; transform: scale(0.99); } }
+
+/* Effektebene: Staub, Funke, Spur, Aufblühen, Achsen-Flammen, Ringglanz, Widmung. */
+.fx-dust { animation: fx-dust-fall calc(var(--fall) * var(--intro-k) * 1ms) cubic-bezier(0.3, 0.1, 0.3, 1) var(--at) both; }
+@keyframes fx-dust-fall { from { transform: translate(var(--dx), var(--dy)); } }
+.fx-dust circle { opacity: 0; animation: fx-dust-life calc(5600ms * var(--intro-k)) linear calc(var(--g) * var(--intro-k) * 1ms) both; }
+@keyframes fx-dust-life { 0% { opacity: 0; } 8% { opacity: 0.9; } 45% { opacity: 0.45; } 58% { opacity: 1; } 68% { opacity: 0.5; } 100% { opacity: 0; } }
+.fx-track {
+  stroke-dasharray: 1; opacity: 0.55;
+  animation: draw calc(1900ms * var(--intro-k)) cubic-bezier(0.6, 0, 0.35, 1) calc(1100ms * var(--intro-k)) both,
+    fx-out calc(700ms * var(--intro-k)) ease-in calc(3000ms * var(--intro-k)) both;
+}
+@keyframes fx-out { to { opacity: 0; } }
+.fx-close { opacity: 0; animation: fx-close calc(900ms * var(--intro-k)) var(--ease-out) calc(2950ms * var(--intro-k)) both; }
+@keyframes fx-close { 0% { opacity: 0; stroke-width: 6; } 20% { opacity: 0.9; stroke-width: 4; } 100% { opacity: 0; stroke-width: 1; } }
+.fx-axis { opacity: 0; animation: fx-flare calc(1100ms * var(--intro-k)) ease-out var(--at) both; }
+@keyframes fx-flare { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.fx-axis line { stroke-dasharray: 1; stroke-linecap: round; animation: draw calc(450ms * var(--intro-k)) var(--ease-out) var(--at) both; }
+.fx-bloom-flash, .fx-bloom-ring, .fx-fall, .fx-orbit, .fx-sheen, .fx-dedication { transform-box: fill-box; transform-origin: center; }
+.fx-bloom-flash { opacity: 0; animation: fx-bloom calc(800ms * var(--intro-k)) var(--ease-out) calc(860ms * var(--intro-k)) both; }
+@keyframes fx-bloom { 0% { opacity: 0; transform: scale(0.4); } 22% { opacity: 1; transform: scale(1.7); } 100% { opacity: 0; transform: scale(2.6); } }
+.fx-bloom-ring { opacity: 0; stroke-width: 1.2; vector-effect: non-scaling-stroke; animation: fx-ring calc(1000ms * var(--intro-k)) cubic-bezier(0.2, 0.7, 0.3, 1) calc(900ms * var(--intro-k)) both; }
+@keyframes fx-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(5); } }
+.fx-fall { animation: fx-fall calc(900ms * var(--intro-k)) cubic-bezier(0.45, 0.05, 0.25, 1) both; }
+@keyframes fx-fall { from { transform: rotate(56deg); } to { transform: rotate(0deg); } }
+.fx-fall-fade { opacity: 0; animation: fx-fall-fade calc(1100ms * var(--intro-k)) linear both; }
+@keyframes fx-fall-fade { 0% { opacity: 0; } 14% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.fx-orbit { animation: fx-orbit calc(1900ms * var(--intro-k)) cubic-bezier(0.6, 0, 0.35, 1) calc(1100ms * var(--intro-k)) both; }
+@keyframes fx-orbit { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+.fx-orbit-fade { opacity: 0; animation: fx-orbit-fade calc(2300ms * var(--intro-k)) linear calc(1000ms * var(--intro-k)) both; }
+@keyframes fx-orbit-fade { 0% { opacity: 0; } 6% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
+.fx-sheen { opacity: 0; animation: fx-sheen calc(1100ms * var(--intro-k)) cubic-bezier(0.45, 0, 0.25, 1) calc(4200ms * var(--intro-k)) both; }
+@keyframes fx-sheen { 0% { opacity: 0; transform: rotate(0deg); } 18% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: rotate(-330deg); } }
+.fx-dedication { font-family: var(--font-display); letter-spacing: 0.04em; opacity: 0; animation: fx-dedication calc(3600ms * var(--intro-k)) var(--ease-out) calc(300ms * var(--intro-k)) both; }
+@keyframes fx-dedication {
+  0% { opacity: 0; filter: blur(3px); transform: scale(0.97); }
+  20%, 83% { opacity: 1; filter: blur(0px); transform: scale(1); }
+  100% { opacity: 0; filter: blur(4px); transform: scale(1.06); }
+}
+.fx-glow-ring { opacity: 0; animation: fx-glow 600ms ease-out both; }
+@keyframes fx-glow { 0% { opacity: 0; } 35% { opacity: 0.55; } 100% { opacity: 0; } }
+/* Das Ende dieser Animation entfernt die Effektebene. */
+.fx-end { animation: fx-end calc(5600ms * var(--intro-k)) linear both; }
+.fx-glow .fx-end { animation-duration: 600ms; }
+@keyframes fx-end { from, to { opacity: 1; } }
+.wheel-card { position: relative; }
+.wheel-replay { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 1; }
 
 /* Glanzstreifen: wandert einmal diagonal ueber jede Karte, wie Licht ueber poliertes Material. */
 @keyframes sheen { 0% { background-position: 130% 0; opacity: 0; } 16% { opacity: 1; } 100% { background-position: -50% 0; opacity: 0; } }
@@ -289,7 +373,6 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .card::after, .hero::after { display: none; }
-  .wheel .aspects line:not([stroke-dasharray]) { stroke-dasharray: none; stroke-dashoffset: 0; }
   .row.is-top::after, .chapter[aria-pressed="true"]::after, .icon-btn.accent::after { opacity: 0.5; }
 }
 
@@ -355,8 +438,24 @@ body::after {
 }
 .wheel-card { padding: var(--space-4); }
 .wheel-card .wheel { max-width: 480px; }
-.wheel-hint { text-align: center; margin-top: var(--space-2); }
-.fv-main { display: grid; gap: var(--space-4); min-width: 0; }
+/* Tipp-Hinweis: goldene Schrift mit Finger; steht das Rad, leuchtet er einmal auf. */
+.wheel-hint { display: flex; align-items: center; justify-content: center; gap: 8px; margin: var(--space-3) auto 0; width: fit-content; max-width: 100%;
+  padding: 6px 14px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--accent-strong); font-size: 14.5px; font-weight: 600; }
+.wheel-hint svg, .planet-panel > p svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.wheel-hint.is-ready, .planet-panel > p.is-ready { animation: hint-glow 1400ms var(--ease-out) 1; }
+@keyframes hint-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  35% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+}
+.wheel-hint.is-ready svg, .planet-panel > p.is-ready svg { animation: hint-tap 1400ms var(--ease-out) 1; }
+@keyframes hint-tap { 0%, 100% { transform: none; } 30% { transform: translateY(2px) scale(0.9); } 50% { transform: none; } }
+/* Einmaliger Puls um die Sonne im Rad. */
+.wheel .beckon { fill: none; stroke: var(--accent); stroke-width: 1.5; pointer-events: none; transform-box: fill-box; transform-origin: center;
+  animation: beckon 1600ms var(--ease-out) 2 both; }
+@keyframes beckon { from { opacity: 0.9; transform: scale(0.85); } to { opacity: 0; transform: scale(1.9); } }
+@media (prefers-reduced-motion: reduce) { .wheel .beckon { display: none; } .wheel-hint.is-ready, .wheel-hint.is-ready svg, .planet-panel > p.is-ready, .planet-panel > p.is-ready svg { animation: none; } }
+.fv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; container-type: inline-size; }
+.tab-panel > * { min-width: 0; }
 .tab-panel { display: grid; gap: var(--space-5); animation: fade 220ms var(--ease-out) both; }
 /* Im schmalen Inhaltsbereich stehen die großen Drei untereinander. */
 .fv-main .three { grid-template-columns: 1fr; }
@@ -374,6 +473,8 @@ body::after {
 .tab[aria-selected="true"] { color: var(--accent-strong); border-color: var(--hairline); background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom)); box-shadow: var(--elev-raised); }
 /* Auf dem Telefon klebt die Reiterleiste oben und bekommt einen deckenden Grund. */
 @media (max-width: 859px) { .tabs { background: var(--surface); top: env(safe-area-inset-top); } .tab { flex: 1 1 auto; padding: 0 10px; font-size: 14px; } }
+/* Schmale Inhaltsspalte am PC: alle vier Reiter bleiben sichtbar. */
+@container (max-width: 620px) { .tab { flex: 1 1 auto; padding: 0 10px; font-size: 14px; } }
 
 /* ── Rad: Hervorheben ── */
 .wheel .planet[role="button"] { cursor: pointer; outline: none; }
@@ -404,8 +505,12 @@ body::after {
 /* ── Feld von unten (Telefon) ── */
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(5, 4, 12, 0.55); animation: fade 200ms var(--ease-out) both; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 78vh; overflow-y: auto;
-  padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+/* Der Host (ChatGPT-Eingabefeld) meldet seinen Freiraum als --host-inset-*; dazu kommt ein fester Abstand,
+   damit das letzte Wort auch ohne Meldung frei über dem Rand steht. */
+.sheet { position: fixed; left: 0; right: 0; bottom: var(--host-inset-bottom, 0px); z-index: 21; overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(78vh, calc(100vh - var(--host-inset-top, 0px) - var(--host-inset-bottom, 0px) - 48px));
+  max-height: min(78dvh, calc(100dvh - var(--host-inset-top, 0px) - var(--host-inset-bottom, 0px) - 48px));
+  padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   border-radius: var(--radius) var(--radius) 0 0; border: 1px solid var(--hairline); border-bottom: 0;
   background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
   animation: sheet-up 260ms var(--ease-out) both; }
@@ -431,17 +536,26 @@ body::after {
 
 /* ── Besonderheiten als Karten ── */
 .hl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.hl-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4);
+.hl-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4);
   border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--well-bg); box-shadow: var(--elev-well); }
-.hl-body { display: grid; gap: 4px; min-width: 0; }
-.hl-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px var(--space-3); }
+/* Titelzeile: kleines Symbol, Titel, ruhige Plakette. Der Text darunter läuft über die volle Breite. */
+.hl-top { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
+.hl-card .hl-icon { width: 28px; height: 28px; font-size: 15px; }
+.hl-card .hl-icon svg { width: 14px; height: 14px; }
 .hl-title { font-family: var(--font-text); font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
-.hl-badge { font-size: 12.5px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--accent-strong); white-space: nowrap; }
-.hl-text { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-muted); }
-.hl-everyday { margin: 2px 0 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; }
+.hl-badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; justify-self: end; }
+.hl-text { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-muted); }
+.hl-everyday { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm); border: 1px solid var(--hairline); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .hl-everyday svg { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--accent); }
 .hl-everyday strong { color: var(--accent-strong); font-weight: 600; }
-.hl-ask { margin-top: var(--space-4); }
+/* Drei Knöpfe: der goldene oben, zwei ruhige darunter; schmal untereinander, nie umbrechend. */
+.hl-actions { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.hl-actions .hl-ask { margin-top: 0; justify-self: stretch; }
+.hl-more { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr); }
+.hl-more .icon-btn { justify-content: center; min-height: 44px; }
+@container (min-width: 440px) { .hl-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 359px) { .hl-top { grid-template-columns: 28px minmax(0, 1fr); } .hl-badge { grid-column: 2; justify-self: start; } }
 
 /* ── Positionen zum Aufklappen ── */
 .pos-row { display: grid; grid-template-columns: 26px minmax(0, 1.3fr) minmax(0, 1fr) 62px 44px 18px; gap: var(--space-2); align-items: center;
@@ -483,3 +597,45 @@ button.pos-row:hover { background: var(--well-bg); }
 
 /* Deutung in der Karte von unten (Handy) */
 .pd-explain { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-muted); }
+
+/* ── Kapitel: Rückfrage in der Kachel ── */
+.chapter.is-confirm { cursor: default; border-color: var(--accent); box-shadow: var(--elev-raised), 0 0 0 1px var(--accent) inset; animation: fade 180ms var(--ease-out) both; }
+.chapter.is-confirm:hover, .chapter.is-confirm:active { transform: none; }
+.chapter.is-confirm .sub { color: var(--accent-strong); font-weight: 600; }
+.confirm-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.confirm-actions button { white-space: nowrap; min-width: 0; }
+.confirm-actions .primary { min-height: 44px; padding: 0 var(--space-2); gap: 6px; font-size: 15px; }
+.confirm-actions .primary svg { width: 16px; height: 16px; }
+.confirm-actions .icon-btn { min-height: 44px; justify-content: center; }
+
+/* ── Signatur in der Fußzeile ── */
+.powered { letter-spacing: 0.02em; }
+.foot .source { font-size: 10px; line-height: 1.5; letter-spacing: 0.02em; }
+/* Der Name atmet: langsamer Glanz wie Kerzenlicht, kein Hüpfen. */
+.powered-name { display: inline-block; color: var(--accent-strong); font-size: 1.12em; font-weight: 600; letter-spacing: 0.01em;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
+  animation: breathe 4.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes breathe {
+  0%, 100% { opacity: 0.82; transform: scale(1); text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 15%, transparent); }
+  50% { opacity: 1; transform: scale(1.035); text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .powered-name { animation: none; opacity: 1; } }
+
+/* ── „Kapitel auswählen“ macht auf sich aufmerksam: goldener Rand, ein Lichtstreif zieht in Abständen
+   darüber, der Schein atmet mit. Ruhig genug, um nicht zu drängeln; beim Zeigen hält er inne. ── */
+.icon-btn.beckon-btn { position: relative; overflow: hidden; isolation: isolate; border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: beckon-glow 5.6s cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite; }
+.icon-btn.beckon-btn::after { content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--accent) 28%, transparent) 48%, transparent 66%);
+  transform: translateX(-120%); animation: beckon-sweep 5.6s cubic-bezier(0.65, 0, 0.35, 1) 1.2s infinite; }
+.icon-btn.beckon-btn svg { animation: beckon-book 5.6s ease-in-out 1.2s infinite; }
+@keyframes beckon-glow {
+  0%, 60%, 100% { box-shadow: 0 0 0 0 transparent; }
+  25% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 16px color-mix(in srgb, var(--accent) 28%, transparent); }
+}
+@keyframes beckon-sweep { 0% { transform: translateX(-120%); } 32%, 100% { transform: translateX(120%); } }
+@keyframes beckon-book { 0%, 40%, 100% { transform: none; } 14% { transform: rotate(-8deg) scale(1.08); } 26% { transform: rotate(4deg); } }
+.icon-btn.beckon-btn:hover, .icon-btn.beckon-btn:focus-visible,
+.icon-btn.beckon-btn:hover::after, .icon-btn.beckon-btn:focus-visible::after,
+.icon-btn.beckon-btn:hover svg, .icon-btn.beckon-btn:focus-visible svg { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .icon-btn.beckon-btn, .icon-btn.beckon-btn::after, .icon-btn.beckon-btn svg { animation: none; } }

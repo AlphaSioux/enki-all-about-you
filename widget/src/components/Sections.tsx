@@ -98,6 +98,15 @@ export function BigThree({ chart }: { chart: ChartOutput }) {
   );
 }
 
+/** Chat-Auftrag „Deszendent genauer erklären“; auch von „Was dich besonders macht“ genutzt. */
+export function descendantPrompt(chart: ChartOutput): string | null {
+  const dc = chart.axes.DC;
+  if (!dc) return null;
+  return chart.perspective !== "other"
+    ? `Erkläre mir bitte meinen Deszendenten in ${dc.sign} genauer: Welche eigene Seite meines Innenlebens zeigt er, wie erkenne ich sie im Spiegel anderer Menschen, und wie kann ich sie selbst mehr leben?`
+    : `Erkläre mir bitte den Deszendenten in ${dc.sign} von ${chart.input.name ?? "dieser Person"} genauer: Welche Seite des Innenlebens zeigt er, wie wird sie im Spiegel anderer Menschen sichtbar, und wie kann diese Person sie selbst mehr leben?`;
+}
+
 /** Deszendent: Gegenpol zum Aszendenten, Beginn des 7. Hauses (Partnerschaft, Begegnung). */
 export function Descendant({ chart }: { chart: ChartOutput }) {
   const [sent, setSent] = useState(false);
@@ -111,9 +120,8 @@ export function Descendant({ chart }: { chart: ChartOutput }) {
   const [kw1, kw2] = SIGN_KEYWORDS[dc.sign] ?? [];
   const ask = async () => {
     setSent(true);
-    await sendMessage(v.self
-      ? `Erkläre mir bitte meinen Deszendenten in ${dc.sign} genauer: Welche eigene Seite meines Innenlebens zeigt er, wie erkenne ich sie im Spiegel anderer Menschen, und wie kann ich sie selbst mehr leben?`
-      : `Erkläre mir bitte den Deszendenten in ${dc.sign} von ${chart.input.name ?? "dieser Person"} genauer: Welche Seite des Innenlebens zeigt er, wie wird sie im Spiegel anderer Menschen sichtbar, und wie kann diese Person sie selbst mehr leben?`);
+    const prompt = descendantPrompt(chart);
+    if (prompt) await sendMessage(prompt);
   };
   return (
     <section className="card rise" aria-labelledby="dc-h" style={{ animationDelay: "120ms" }}>
@@ -351,6 +359,7 @@ export function Chapters({ perspective, name, written = [], onAsk }: {
   perspective: Perspective; name: string | null; written?: string[]; onAsk?: (id: string) => void;
 }) {
   const [sent, setSent] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
   const done = new Set(written);
   const self = perspective !== "other";
   const titleOf = (p: (typeof PARTS)[number]) => partTitle(p, perspective, name);
@@ -375,9 +384,28 @@ export function Chapters({ perspective, name, written = [], onAsk }: {
         {PARTS.map(p => {
           const isDone = done.has(p.id);
           const isNext = next?.id === p.id;
+          // Erst nachfragen, dann schreiben: Ein versehentlicher Tipp startet keine Antwort im Chat.
+          if (pending === p.id) {
+            return (
+              <div key={p.id} className="chapter is-confirm" role="group" aria-label={`Teil ${p.id} · ${titleOf(p)}`}
+                onKeyDown={e => { if (e.key === "Escape") setPending(null); }}>
+                <span className="letter" aria-hidden="true">{p.id}</span>
+                <span>
+                  <span className="title">{titleOf(p)}</span>
+                  <span className="sub">{isDone ? "Noch einmal im Chat schreiben?" : "Jetzt im Chat schreiben?"}</span>
+                </span>
+                <span className="confirm-actions">
+                  <button type="button" className="primary confirm-yes" autoFocus onClick={() => { setPending(null); void ask(p); }}>
+                    <Check aria-hidden="true" />Ja, schreiben
+                  </button>
+                  <button type="button" className="icon-btn" onClick={() => setPending(null)}>Abbrechen</button>
+                </span>
+              </div>
+            );
+          }
           return (
             <button key={p.id} type="button" className={`chapter${isDone ? " is-done" : ""}${isNext ? " is-next" : ""}`} aria-pressed={sent === p.id}
-              onClick={() => void ask(p)} title={isDone ? "Bereits geschrieben – noch einmal lesen" : undefined}>
+              onClick={() => setPending(p.id)} title={isDone ? "Bereits geschrieben – noch einmal lesen" : undefined}>
               {isNext && <span className="next-badge">Als Nächstes</span>}
               <span className={`letter${isDone ? " done" : ""}`} aria-hidden="true">{isDone || sent === p.id ? <Check size={18} /> : p.id}</span>
               <span>
@@ -438,9 +466,10 @@ export function Footer({ chart, children }: { chart?: ChartOutput; children?: Re
   return (
     <footer className="foot">
       {children}
-      {chart && <p className="small muted">Tropisch · geozentrisch · Placidus{assumption ? " · Ort: Stadtzentrum als Näherung" : ""}</p>}
+      {chart && <p className="small muted source">Tropisch · geozentrisch · Placidus{assumption ? " · Ort: Stadtzentrum als Näherung" : ""}</p>}
       {approximate && <p className="small muted">{approximate}</p>}
-      <p className="small muted">Ortsdaten: GeoNames (CC BY 4.0) · Berechnung: Swiss Ephemeris</p>
+      <p className="small muted source">Ortsdaten: GeoNames (CC BY 4.0) · Berechnung: Swiss Ephemeris</p>
+      <p className="small muted powered">Powered by <span className="powered-name" aria-label="AlphaSioux"><span aria-hidden="true">𝕬𝖑𝖕𝖍𝖆𝕾𝖎𝖔𝖚𝖝</span></span></p>
     </footer>
   );
 }

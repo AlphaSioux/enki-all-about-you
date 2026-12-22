@@ -35,6 +35,10 @@
   --elev-well: inset 0 2px 5px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 238, 200, 0.05);
   --wheel-raise-light: rgba(236, 208, 150, 0.18); --wheel-raise-dark: rgba(0, 0, 0, 0.42); --wheel-well: rgba(0, 0, 0, 0.42);
   --sheen: rgba(255, 240, 210, 0.1); --glow: rgba(220, 183, 114, 0.55);
+  /* Rad-Einspielung: Funke, Aufleuchten, Ringglanz, Sonne und Mond. */
+  --spark-core: #fff3d6; --spark-mid: #ecd096; --spark-glow: rgba(236, 208, 150, 0.55);
+  --wheel-flare: rgba(236, 208, 150, 0.22); --ring-sheen: rgba(255, 236, 190, 0.34);
+  --sun-ray: #f0c674; --moon-silver: #dfe5ef;
   --aurora-a: rgba(72, 58, 140, 0.5); --aurora-b: rgba(120, 72, 128, 0.42);
   --medal-top: #353049; --medal-bottom: #15121f;
   --page-deco: radial-gradient(1px 1px at 12% 18%, rgba(245, 240, 228, 0.55) 50%, transparent 51%),
@@ -65,6 +69,9 @@
   --elev-well: inset 0 2px 4px rgba(60, 40, 10, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
   --wheel-raise-light: rgba(255, 246, 222, 0.85); --wheel-raise-dark: rgba(170, 125, 35, 0.28); --wheel-well: rgba(134, 97, 15, 0.1);
   --sheen: rgba(255, 255, 255, 0.72); --glow: rgba(134, 97, 15, 0.32);
+  --spark-core: #8a6209; --spark-mid: #8a6209; --spark-glow: rgba(214, 160, 60, 0.5);
+  --wheel-flare: rgba(214, 160, 60, 0.18); --ring-sheen: rgba(255, 255, 255, 0.85);
+  --sun-ray: #c08417; --moon-silver: #7b8597;
   --aurora-a: rgba(150, 138, 210, 0.3); --aurora-b: rgba(198, 160, 190, 0.26); --grain-strength: 0.022;
   --medal-top: #ffffff; --medal-bottom: #eee4cf;
   --page-deco: radial-gradient(120% 60% at 50% 0%, rgba(220, 183, 114, 0.16), transparent 60%);
