@@ -17,7 +17,7 @@ dev = ["pytest==9.0.2"]
 include = ["enki*"]
 
 [tool.setuptools.package-data]
-enki = ["guidance/*.md", "widget/*.html"]
+enki = ["guidance/*.md", "widget/*.html", "site/*.html", "site/*.css", "site/*.webp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

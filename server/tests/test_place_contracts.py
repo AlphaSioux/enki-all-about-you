@@ -127,6 +127,29 @@ class PlaceContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("lon", response.structuredContent["input"])
 
     @with_place_client
+    async def test_qualified_query_keeps_clean_label_and_rejects_mismatched_country(self):
+        base = {"date": REFERENCE["date"], "time": REFERENCE["time"]}
+        query = {"place_query": "Wien, Österreich"}
+        search = await self.client.call_tool("search_places", {"query": query["place_query"]})
+        self.assertEqual([p["place_id"] for p in search.structuredContent["candidates"]], [2761369])
+        with patch("enki.app.astro.calculate", side_effect=engine_result) as engine:
+            first = await self.client.call_tool("calculate_chart", {**base, **query, "perspective": "unknown"})
+            self.assertEqual(first.structuredContent["status"], "needs_perspective")
+            engine.assert_not_called()
+            self.assertEqual(first.structuredContent["input"]["place"], "Wien, Vienna, Austria (AT)")
+            second = await self.client.call_tool("calculate_chart", {**base, **query, "perspective": "self"})
+            self.assertFalse(second.isError, second.content)
+            self.assertEqual(second.structuredContent["status"], "calculated")
+            self.assertEqual(second.structuredContent["input"]["place"], first.structuredContent["input"]["place"])
+            engine.assert_called_once()
+            engine.reset_mock()
+            wrong = await self.client.call_tool("calculate_chart", {
+                **base, "place_query": "Wien, Deutschland", "perspective": "self"})
+            self.assertEqual(wrong.structuredContent["status"], "needs_place_choice")
+            self.assertEqual(wrong.structuredContent["candidates"], [])
+            engine.assert_not_called()
+
+    @with_place_client
     async def test_unknown_id_and_combined_locations_are_german_errors(self):
         base = {"date": REFERENCE["date"], "time": REFERENCE["time"]}
         cases = [({"place_id": 1}, "Unbekannte GeoNames-ID"),

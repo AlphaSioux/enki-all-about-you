@@ -24,11 +24,11 @@ from .engine import astro
 from .engine.runtime import initialize
 from .geo.search import PlaceIndex, normalize
 from .guidance.builder import chapter_guide, full_guide
+from .site import site_routes
 from .schemas import (OpenInput, SearchInput, ChartInput, ChapterInput, MenuInput, OpenOutput,
                       SearchOutput, ChartOutput, ChoiceOutput, PerspectiveOutput,
                       ChapterOutput, MenuOutput)
-from .session import PARTS, remember, written
-
+PARTS = tuple("ABCDEFGHI")
 UI_URI = "ui://enki/app-v7.html"
 UI_MIME = "text/html;profile=mcp-app"
 LOGGER = logging.getLogger("enki.subject")
@@ -52,10 +52,10 @@ def configure_logging(level):
 def definitions():
     descriptions = {
         "enki_open": ("Enki öffnen", "Öffnet die Enki-Datenkarte mit leerem Zustand.", "Enki wird geöffnet …", "Enki ist geöffnet."),
-        "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen. Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
-        "calculate_chart": ("Geburtshoroskop berechnen", "Bereitet ein Geburtshoroskop vor und berechnet es erst mit geklärter Perspektive. Genau eine Ortsangabe: place_query, place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Bei needs_perspective niemals selbst im Text fragen: Die Widget-Karte stellt die Frage; auf die Wahl warten und danach calculate_chart erneut mit perspective=self/other sowie allen im Modelltext genannten Rechenargumenten unverändert aufrufen. Nach der Berechnung KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird vorbereitet …", "Horoskopdaten sind bereit."),
-        "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen und den gerade geschriebenen Teil als just_written angeben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
-        "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
+        "search_places": ("Orte suchen", "Sucht Ortsnamen offline, inklusive Alternativnamen und optionalem Land oder Region (z. B. Wien, Österreich). Liefert Kandidaten mit Region, Land, Koordinaten und IANA-Zeitzone.", "Orte werden gesucht …", "Ortssuche abgeschlossen."),
+        "calculate_chart": ("Geburtshoroskop berechnen", "Bereitet ein Geburtshoroskop vor und berechnet es erst mit geklärter Perspektive. Genau eine Ortsangabe: place_query (Stadt, optional Region/Land), place_id oder vollständig lat, lon und timezone. Nach needs_place_choice einen Kandidaten wählen und dessen place_id verwenden. Bei needs_perspective niemals selbst im Text fragen: Die Widget-Karte stellt die Frage; auf die Wahl warten und danach calculate_chart erneut mit perspective=self/other sowie allen im Modelltext genannten Rechenargumenten unverändert aufrufen. Nach der Berechnung KEINE Analyse schreiben, sondern kurz antworten und zur Kapitelwahl im Widget einladen.", "Horoskop wird vorbereitet …", "Horoskopdaten sind bereit."),
+        "show_chapter_menu": ("Kapitelauswahl zeigen", "Zeigt die Kapitelauswahl mit dem Lesefortschritt. Direkt NACH jedem fertig geschriebenen Kapitel aufrufen, den gerade geschriebenen Teil als just_written und alle zuvor in diesem Gespräch geschriebenen Teile als written angeben. Speichert nichts; der Fortschritt ergibt sich nur aus diesen Angaben.", "Kapitelauswahl wird geöffnet …", "Kapitelauswahl ist bereit."),
+        "get_chapter_guide": ("Kapitel schreiben", "Liefert den Enki-Leitfaden für Teil A bis I. Aufrufen, sobald der Nutzer ein Kapitel wählt (z. B. „Schreib bitte Teil C“ oder nur „C“); danach genau dieses Kapitel vollständig schreiben. Liest nur den Leitfaden und speichert nichts.", "Kapitel wird vorbereitet …", "Kapitel-Leitfaden ist bereit."),
     }
     result = []
     for name, (title, description, invoking, invoked) in descriptions.items():
@@ -70,7 +70,8 @@ def definitions():
         output_schema["type"] = "object"
         result.append(types.Tool(name=name, title=title, description=description,
             inputSchema=input_schema, outputSchema=output_schema,
-            annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False,
+            annotations=types.ToolAnnotations(
+                readOnlyHint=True, openWorldHint=False,
                                               destructiveHint=False, idempotentHint=True),
             _meta=meta, securitySchemes=[{"type": "noauth"}]))
     return result
@@ -106,7 +107,8 @@ async def calculate_chart(args, index):
         selected, alternatives = await asyncio.to_thread(index.resolve, args.place_query)
         if selected is None:
             if not alternatives:
-                message = "Kein passender Ort gefunden. Bitte Ortsnamen präzisieren oder bestätigte Koordinaten und IANA-Zeitzone angeben."
+                message = ("Kein passender Ort gefunden. Bitte den Ortsnamen präzisieren oder ohne Region und Land erneut suchen. "
+                           "Koordinaten und IANA-Zeitzone nur verwenden, wenn die Person sie selbst angibt; nie schätzen.")
             else:
                 message = ("Es wurden nur ähnliche Treffer gefunden, kein exakter Ortsname. "
                            if all(p["match"] == "similar" for p in alternatives) else "Der Ortsname ist mehrdeutig. ")
@@ -119,10 +121,13 @@ async def calculate_chart(args, index):
     if selected is not None:
         payload.update({key: selected[key] for key in ("lat", "lon", "timezone")})
         name = selected["name"]
-        if args.place_query is not None and normalize(args.place_query) != normalize(name):
-            # Exakter Treffer über einen Alternativnamen (z. B. „Wien“ statt „Vienna“): Schreibweise der Eingabe zeigen.
-            typed = " ".join(args.place_query.split())
-            name = typed[:1].upper() + typed[1:]
+        if args.place_query is not None:
+            # Nur die Stadt aus der Eingabe übernehmen, nicht wiederholt
+            # Region und Land (z. B. „Wien, Österreich, Vienna, Austria ...“).
+            city = await asyncio.to_thread(index.city_part, args.place_query)
+            if normalize(city) != normalize(name):
+                typed = " ".join(city.split())
+                name = typed[:1].upper() + typed[1:]
         place_label = f"{name}, {selected['region']}, {selected['country_name']} ({selected['country_code']})"
         assumption = "Stadtzentrum (Näherung aus GeoNames); kein genauer Geburtsstandort."
     if args.perspective == "unknown":
@@ -193,7 +198,7 @@ def create_mcp(config):
         "Rechenargumenten unverändert erneut aufrufen. "
         "Nach der Berechnung keine Analyse schreiben, sondern kurz zur Kapitelwahl einladen. "
         "Wählt der Nutzer ein Kapitel, get_chapter_guide aufrufen und genau dieses Kapitel nach dem Leitfaden schreiben. "
-        "Direkt nach dem fertigen Kapiteltext show_chapter_menu mit just_written aufrufen, damit die Auswahl mit Fortschritt erscheint. "
+        "Direkt nach dem fertigen Kapiteltext show_chapter_menu mit just_written und written (alle zuvor geschriebenen Teile) aufrufen, damit die Auswahl mit Fortschritt erscheint. "
         "Keine Berechnung oder fehlenden Daten erfinden."))
     index = PlaceIndex(config.geo_path)
     widget_file = config.widget_path if config.widget_path.is_file() else Path(__file__).parent / "widget/placeholder.html"
@@ -218,8 +223,13 @@ def create_mcp(config):
         if str(uri) != UI_URI:
             raise ValueError("Unbekannte UI-Ressource.")
         # Schriften und Banner sind eingebettet: keine externen Domains nötig.
+        ui = {"csp": {"connectDomains": [], "resourceDomains": []}}
+        domain = {}
+        if config.widget_domain:
+            ui["domain"] = config.widget_domain
+            domain = {"openai/widgetDomain": config.widget_domain}
         return [ReadResourceContents(content=widget_html,
-            mime_type=UI_MIME, meta={"ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
+            mime_type=UI_MIME, meta={"ui": ui, **domain,
             "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
             "openai/widgetDescription": "Zeigt das berechnete Geburtshoroskop: große Drei, Deszendent mit Herrscher und 7. Haus, "
                                         "Horoskop-Rad, Energie-Balance (Elemente, Handlungsweise) und Kapitel zum Vertiefen. "
@@ -246,14 +256,13 @@ def create_mcp(config):
                 response = result(SearchOutput(candidates=candidates).model_dump(), message)
             elif name == "get_chapter_guide":
                 guide = chapter_guide(args.part)
-                # Fortschritt merken, damit die Kapitelauswahl ihn auch ohne Angabe des Modells kennt.
-                remember(supplied.get("openai/session"), [args.part])
+                # Kein Serverspeicher: das Modell meldet den Fortschritt beim Menüaufruf selbst.
                 response = result(ChapterOutput(part=args.part, guide=guide).model_dump(),
                                   guide + "\n\nNach diesem Kapitel show_chapter_menu mit just_written="
-                                  + args.part + " aufrufen.")
+                                  + args.part + " und written=[alle zuvor geschriebenen Teile] aufrufen.")
             elif name == "show_chapter_menu":
-                done = written(supplied.get("openai/session"),
-                               [*args.written, *([args.just_written] if args.just_written else [])])
+                reported = {*args.written, *([args.just_written] if args.just_written else [])}
+                done = [p for p in PARTS if p in reported]
                 remaining = [p for p in PARTS if p not in done]
                 response = result(MenuOutput(perspective=args.perspective, name=args.name,
                                              written=done, remaining=remaining).model_dump(),
@@ -300,8 +309,16 @@ def create_app():
         async def __call__(self, scope, receive, send):
             await manager.handle_request(scope, receive, send)
 
+    async def challenge(request):
+        # Domain-Nachweis für das OpenAI-Portal: exakt der Token als Klartext, sonst 404.
+        if not config.openai_challenge:
+            return PlainTextResponse("Nicht gefunden.", status_code=404)
+        return PlainTextResponse(config.openai_challenge)
+
     return Starlette(routes=[Route("/healthz", health, methods=["GET"]),
-        Route("/mcp/" + config.secret, Endpoint(), methods=["GET", "POST", "DELETE"])], lifespan=lifespan)
+        Route("/.well-known/openai-apps-challenge", challenge, methods=["GET"]),
+        Route("/mcp/" + config.secret, Endpoint(), methods=["GET", "POST", "DELETE"]),
+        *site_routes(config)], lifespan=lifespan)
 
 
 def main():

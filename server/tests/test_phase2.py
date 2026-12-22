@@ -47,19 +47,36 @@ class Phase2Tests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(text.startswith("# ABLAUF JETZT"))
         self.assertIn("Schreibe jetzt KEINE Analyse", text)
 
-    async def test_chapter_menu_tracks_progress_per_session(self):
+    async def test_chapter_menu_uses_only_reported_progress(self):
         with scratch_dir():
             async with create_connected_server_and_client_session(create_mcp(test_config())) as client:
-                await client.call_tool("get_chapter_guide", {"part": "B"})
-                menu = await client.call_tool("show_chapter_menu", {"just_written": "C", "name": "Referenz", "perspective": "self"})
+                await client.call_tool("get_chapter_guide", {"part": "B"},
+                                       meta={"openai/session": "gespraech-1"})
+                menu = await client.call_tool("show_chapter_menu",
+                                              {"just_written": "C", "written": ["A"], "name": "Referenz", "perspective": "self"},
+                                              meta={"openai/session": "gespraech-1"})
                 data = menu.structuredContent
                 self.assertEqual(data["status"], "chapter_menu")
-                # Ohne Sitzungs-ID zählt nur, was das Modell meldet; mit ID kämen frühere Kapitel dazu.
-                self.assertIn("C", data["written"])
-                self.assertNotIn("C", data["remaining"])
-                self.assertEqual(len(data["written"]) + len(data["remaining"]), 9)
+                # Kein Serverspeicher: B wurde nur abgerufen, nicht gemeldet, und zählt deshalb nicht.
+                self.assertEqual(data["written"], ["A", "C"])
+                self.assertEqual(data["remaining"], list("BDEFGHI"))
                 self.assertIn("Kapitelauswahl angezeigt", menu.content[0].text)
 
+    async def test_widget_domain_is_declared_when_configured(self):
+        with scratch_dir():
+            config = replace(test_config(), widget_domain="https://enki.example.org")
+            async with create_connected_server_and_client_session(create_mcp(config)) as client:
+                meta = (await client.read_resource(UI_URI)).contents[0].meta
+        self.assertEqual(meta["ui"]["domain"], "https://enki.example.org")
+        self.assertEqual(meta["openai/widgetDomain"], "https://enki.example.org")
+        self.assertEqual(meta["ui"]["csp"], {"connectDomains": [], "resourceDomains": []})
+
+    async def test_widget_domain_is_omitted_without_configuration(self):
+        with scratch_dir():
+            async with create_connected_server_and_client_session(create_mcp(test_config())) as client:
+                meta = (await client.read_resource(UI_URI)).contents[0].meta
+        self.assertNotIn("domain", meta["ui"])
+        self.assertNotIn("openai/widgetDomain", meta)
 
     async def test_tool_descriptions_follow_chapter_flow(self):
         with scratch_dir():

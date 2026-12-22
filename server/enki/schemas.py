@@ -13,7 +13,7 @@ class OpenInput(Model):
 
 
 class SearchInput(Model):
-    query: str = Field(min_length=1, max_length=200, description="Ortsname, auch deutscher Alternativname.")
+    query: str = Field(min_length=1, max_length=200, description="Ortsname, auch deutscher Alternativname, optional Region oder Land (z. B. Wien, Österreich).")
     limit: int = Field(default=8, ge=1, le=50, description="Maximale Anzahl der Kandidaten.")
 
 
@@ -23,7 +23,7 @@ class ChartInput(Model):
     time: str = Field(description="Lokale Geburtszeit HH:MM oder HH:MM:SS.", pattern=r"^\d{2}:\d{2}(:\d{2})?$")
     time_quality: Literal["exact", "approximate"] = "exact"
     place_query: str | None = Field(default=None, min_length=1, max_length=200,
-        description="Ortsname zur Suche. Genau eine Ortsangabe: place_query, place_id oder lat+lon+timezone.")
+        description="Ortsname zur Suche, optional Region oder Land. Genau eine Ortsangabe: place_query, place_id oder lat+lon+timezone.")
     place_id: int | None = Field(default=None, gt=0, le=2**63 - 1,
         description="GeoNames-ID eines gewählten Kandidaten. Alternativ zu place_query oder lat+lon+timezone.")
     lat: float | None = Field(default=None, ge=-90, le=90,

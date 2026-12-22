@@ -28,6 +28,21 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
                             self.assertEqual((await client.call_tool("enki_open", {})).structuredContent, {"status": "empty"})
             initialize.assert_called_once()
 
+    async def test_openai_challenge_only_when_configured(self):
+        secret = test_config().secret
+        for env, expected in (({}, (404, None)), ({"ENKI_OPENAI_CHALLENGE": "token-abc_123"}, (200, "token-abc_123"))):
+            with self.subTest(env=env), patch.dict(os.environ, {"ENKI_URL_SECRET": secret, **env}), \
+                 patch("enki.app.initialize"), patch("enki.app.PlaceIndex.verify"):
+                if not env:
+                    os.environ.pop("ENKI_OPENAI_CHALLENGE", None)
+                app = create_app()
+                async with app.router.lifespan_context(app):
+                    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost:8000") as http:
+                        response = await http.get("/.well-known/openai-apps-challenge")
+                self.assertEqual(response.status_code, expected[0])
+                if expected[1]:
+                    self.assertEqual(response.text, expected[1])
+
     async def test_failed_initialization_prevents_serving(self):
         with patch.dict(os.environ, {"ENKI_URL_SECRET": test_config().secret}), \
              patch("enki.app.initialize", side_effect=RuntimeError("Ephemeriden fehlen")):

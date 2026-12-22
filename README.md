@@ -94,6 +94,14 @@ Im Image dokumentiert `/app/geo/provenance.json` für jede Rohdatei Downloadzeit
 
 Optionale Umgebungsvariablen für abweichende Dateipfade: `ENKI_EPHE_PATH`, `ENKI_EPHE_MANIFEST`, `ENKI_GEO_PATH`. Für den mitgelieferten Container sind keine Änderungen nötig.
 
+Für die Einreichung im ChatGPT-Katalog (beide optional, in der `.env`):
+
+- `ENKI_WIDGET_DOMAIN`: feste öffentliche HTTPS-Origin ohne Pfad, z. B. `https://enki.example.org`. Wird als `ui.domain` und `openai/widgetDomain` der Widget-Ressource gemeldet; OpenAI verlangt sie für Plugins mit Oberfläche. Ohne Angabe fehlt sie, und die Einreichung wird abgelehnt.
+- `ENKI_OPENAI_CHALLENGE`: Nachweis-Token aus dem OpenAI-Dashboard. Der Server liefert ihn als Klartext unter `/.well-known/openai-apps-challenge`; ohne Angabe antwortet der Pfad mit 404.
+- `ENKI_PUBLISHER_NAME`, `ENKI_PUBLISHER_ADDRESS` (Zeilen mit `;` trennen) und `ENKI_SUPPORT_EMAIL`: Herausgeberangaben für die Begleitseiten `/`, `/support`, `/datenschutz`, `/nutzungsbedingungen` und `/impressum`. Fehlt eine davon, antworten die vier Rechts- und Supportseiten mit 503; die Startseite bleibt erreichbar.
+
+Die Ortssuche versteht Zusätze wie `Wien, Österreich` oder `Luzern, Luzern`. Ein Zusatz, der weder Land noch Region ist (etwa `Frankfurt, Main`), wird ignoriert; die Treffer kommen dann nur zur Auswahl und werden nie automatisch gewählt. Zweibuchstabige Zusätze gelten als Länderkürzel (`CA` = Kanada), US-Bundesstaatskürzel werden nicht erkannt.
+
 ## Lizenz
 
 AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Swiss Ephemeris und pyswisseph unterliegen ihren eigenen Lizenzen, siehe `vorlage/quellen/`.

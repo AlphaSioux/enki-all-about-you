@@ -29,7 +29,8 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
         tools = {tool.name: tool for tool in result.tools}
         self.assertEqual(set(tools), {"enki_open", "search_places", "calculate_chart", "get_chapter_guide", "show_chapter_menu"})
         for tool in tools.values():
-            self.assertTrue(tool.annotations.readOnlyHint)
+            # Kein Tool speichert oder sendet etwas: alle ehrlich nur lesend.
+            self.assertIs(tool.annotations.readOnlyHint, True)
             self.assertFalse(tool.annotations.openWorldHint)
             self.assertFalse(tool.annotations.destructiveHint)
             self.assertIsNotNone(tool.outputSchema)
