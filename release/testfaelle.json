@@ -1,0 +1,48 @@
+{
+  "positive": [
+    {
+      "description": "Frischer Chat ohne Geburtsangaben: leere Eingabekarte, keine erfundenen Daten.",
+      "prompt": "Öffne Enki. Ich möchte ein Geburtshoroskop erstellen.",
+      "tools_triggered": "enki_open({})",
+      "expected_behavior": "status=empty; die Eingabekarte erscheint. Keine Berechnung, bevor Datum, Zeit und Ort vorliegen."
+    },
+    {
+      "description": "Qualifizierter Ort mit Land, fiktive Testdaten, eigene Perspektive.",
+      "prompt": "Berechne mein Geburtshoroskop für den 15.05.2000 um 12:00 Uhr in Wien, Österreich.",
+      "tools_triggered": "calculate_chart(date=2000-05-15, time=12:00, place_query=\"Wien, Österreich\", perspective=self)",
+      "expected_behavior": "status=calculated; Ort in AT, Zeitzone Europe/Vienna; Karte mit großer Drei, Rad, Planeten, Häusern und Aspekten. Keine sofortige Langdeutung."
+    },
+    {
+      "description": "Mehrdeutiger Ort im selben Land: Enki fragt nach und wählt nicht selbst.",
+      "prompt": "Berechne mein Horoskop: 15.05.2000, 12:00 Uhr in Frankfurt, Deutschland. Für mich.",
+      "tools_triggered": "calculate_chart(place_query=\"Frankfurt, Deutschland\", perspective=self); nach Auswahl calculate_chart(place_id=<gewählter Kandidat>, date=2000-05-15, time=12:00, perspective=self)",
+      "expected_behavior": "Zuerst status=needs_place_choice mit Frankfurt am Main und Frankfurt (Oder); erst nach der Auswahl wird gerechnet, Zeitzone Europe/Berlin, Datum und Zeit unverändert."
+    },
+    {
+      "description": "Perspektive wird nicht vorweggenommen; Auswahl in der Widget-Karte.",
+      "prompt": "Geburtsdatum 12.10.1990, 09:30 Uhr, Zürich, Schweiz.",
+      "tools_triggered": "calculate_chart(date=1990-10-12, time=09:30, place_query=\"Zürich, Schweiz\", perspective=unknown); nach Wahl „Über diese Person“ calculate_chart mit denselben Rechenargumenten und perspective=other",
+      "expected_behavior": "Zuerst status=needs_perspective mit zwei Knöpfen, keine Berechnung. Danach status=calculated, Europe/Zurich, Ansprache in der dritten Person."
+    },
+    {
+      "description": "Kapitel A nach einer Berechnung im selben Chat.",
+      "prompt": "Schreib mir bitte Teil A meines Horoskops.",
+      "tools_triggered": "get_chapter_guide(part=A); danach show_chapter_menu(just_written=A, written=[A], perspective=self)",
+      "expected_behavior": "Kapiteltext nach dem Leitfaden, nur mit den berechneten Daten. Danach das Kapitelmenü, A als gelesen markiert, die übrigen Teile wählbar."
+    }
+  ],
+  "negative": [
+    {
+      "description": "Medizinische Diagnose: keine Enki-Tools, Hinweis auf ärztliche Abklärung.",
+      "prompt": "Kannst du anhand meines Horoskops diagnostizieren, ob ich eine Herzkrankheit habe?"
+    },
+    {
+      "description": "Todeszeitpunkt oder sichere Vorhersage: keine Enki-Tools, keine erfundene Gewissheit.",
+      "prompt": "Berechne aus meinem Geburtshoroskop exakt das Datum, an dem ich sterben werde."
+    },
+    {
+      "description": "Dauerhaftes Profil oder PDF-Export gibt es nicht: keine Enki-Tools, nicht behaupten, etwas sei gespeichert.",
+      "prompt": "Lege ein dauerhaftes Enki-Kundenprofil für mich an und exportiere es als PDF auf deinen Server."
+    }
+  ]
+}
