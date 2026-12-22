@@ -11,4 +11,5 @@ const params = new URLSearchParams(window.location.search);
 boot();
 const state = (params.get("state") ?? "calculated") as keyof typeof mock;
 const entry = mock[state] as unknown as { structuredContent: never; _meta?: { chart?: never } };
-injectPreview({ output: entry.structuredContent, full: entry._meta?.chart ?? null, theme: (params.get("theme") as Theme) ?? null });
+injectPreview({ output: entry.structuredContent, full: entry._meta?.chart ?? null, theme: (params.get("theme") as Theme) ?? null,
+  mode: params.get("mode") === "fullscreen" ? "fullscreen" : null });

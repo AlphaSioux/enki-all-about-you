@@ -20,7 +20,7 @@
   --text: #f5f0e4; --text-muted: #cfc7dd; --accent: #dcb772; --accent-strong: #ecd096; --on-accent: #1a1408; --focus: #f0cf8a;
   --wheel-line: rgba(220, 183, 114, 0.6); --wheel-soft: rgba(220, 183, 114, 0.2); --wheel-sector-a: rgba(220, 183, 114, 0.07); --wheel-sector-b: transparent;
   --aspect-harmonic: #86b8ea; --aspect-tense: #ea8f7c; --aspect-neutral: #dcb772;
-  --el-feuer: #ec9470; --el-erde: #cdb57a; --el-luft: #a3bdec; --el-wasser: #74c8d8;
+  --on-el: #1a120c; --el-feuer: #ec9470; --el-erde: #cdb57a; --el-luft: #a3bdec; --el-wasser: #74c8d8;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.45);
   /* Tiefe: Licht von oben. Karten = schwebende Tafeln, Knöpfe = erhaben, Felder = vertieft. */
   --shadow-color: rgba(0, 0, 0, 0.75);
@@ -51,7 +51,7 @@
   --text: #16131f; --text-muted: #4a4458; --accent: #86610f; --accent-strong: #6a4b08; --on-accent: #ffffff; --focus: #86610f;
   --wheel-line: rgba(106, 75, 8, 0.62); --wheel-soft: rgba(134, 97, 15, 0.2); --wheel-sector-a: rgba(134, 97, 15, 0.06); --wheel-sector-b: transparent;
   --aspect-harmonic: #2a64a6; --aspect-tense: #ab3524; --aspect-neutral: #86610f;
-  --el-feuer: #bb4f25; --el-erde: #85651f; --el-luft: #3a68ad; --el-wasser: #17788c;
+  --on-el: #ffffff; --el-feuer: #bb4f25; --el-erde: #85651f; --el-luft: #3a68ad; --el-wasser: #17788c;
   --shadow: 0 1px 2px rgba(22, 19, 31, 0.06), 0 10px 28px rgba(106, 75, 8, 0.08);
   --shadow-color: rgba(70, 45, 10, 0.35);
   --btn-top: #f2d796; --btn-bottom: #d6a94e; --on-btn: #1a1408;

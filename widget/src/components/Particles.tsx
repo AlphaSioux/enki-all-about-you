@@ -88,8 +88,10 @@ export function Particles() {
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const targetCount = Math.max(MIN_PARTICLES, Math.min(MAX_PARTICLES,
-        Math.round(area / CSS_PIXELS_PER_PARTICLE)));
+      // Telefon: halb so viel Staub, damit Text und Akku Vorrang haben.
+      const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      const targetCount = Math.max(coarse ? 10 : MIN_PARTICLES, Math.min(MAX_PARTICLES,
+        Math.round(area / CSS_PIXELS_PER_PARTICLE * (coarse ? 0.5 : 1))));
       while (particles.length < targetCount) particles.push(makeParticle());
       if (particles.length > targetCount) particles.length = targetCount;
       for (const particle of particles) {

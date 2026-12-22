@@ -4,7 +4,7 @@ import { Anchor, ArrowRight, CalendarDays, Check, ChevronRight, Clock, Droplets,
   Mountain, Play, Shuffle, Sparkles, Wind } from "lucide-react";
 import banner from "../../assets/enki-banner-1200.webp";
 import type { ChartOutput, Perspective } from "../types";
-import { ELEMENTS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
+import { ELEMENTS, MAIN_PLANETS, QUALITIES, RULERS, SIGN_GLYPHS, SIGN_KEYWORDS, balance, formatDate, glyph, signIndex, type Element } from "../astro";
 import { requestFullscreen, sendMessage } from "../bridge";
 
 const BANNER_ALT = "Enki – All about You: Menschen ganzheitlich durch ihr Geburtshoroskop verstehen";
@@ -183,13 +183,6 @@ const QUALITY_SIMPLE: Record<(typeof QUALITIES)[number], { verb: string; self: s
   veränderlich: { verb: "sich gern anpassen", self: "Du bist flexibel und findest dich schnell in Neues ein.", other: "Flexibel bleiben und sich in Neues einfinden fällt hier leicht." },
 };
 
-/** „Du hast viel Antrieb und Begeisterung – und ebenso viel Gefühl …“ */
-function strengths(top: Element[], who: string, verb: string) {
-  const phrases = top.map(e => ELEMENT_HAVE[e]);
-  const list = phrases.length === 2 ? `${phrases[0]} – und ebenso ${phrases[1]}` : joinDe(phrases);
-  return `Das heißt: ${who} ${verb} ${list}.`;
-}
-
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Zählt einmal von null auf den Wert hoch; bei reduzierter Bewegung steht er sofort da. */
@@ -213,17 +206,34 @@ function useCountUp(target: number, delay: number) {
   return shown;
 }
 
-/** Eine Zeile der Balance: Symbol, Name, Balken und Wert auf einer Linie. */
-function BalanceRow({ icon: Icon, name, meaning, value, color, delay, top }: {
-  icon: typeof Flame; name: ReactNode; meaning: string; value: number; color: string; delay: number; top: boolean;
+const QUALITY_PRACTICE: Record<(typeof QUALITIES)[number], string> = {
+  kardinal: "selbst den ersten Schritt machen", fix: "dranbleiben, wenn der erste Reiz verflogen ist",
+  veränderlich: "umplanen, wenn es anders kommt als gedacht",
+};
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Eine Zeile der Balance: Symbol, Name und Wert, darunter ein Balken mit den Planeten, die dazugehören. */
+function BalanceRow({ icon: Icon, name, meaning, value, max, bodies, color, ink, delay, top }: {
+  icon: typeof Flame; name: ReactNode; meaning: string; value: number; max: number; bodies: string[];
+  color: string; ink: string; delay: number; top: boolean;
 }) {
   const shown = useCountUp(value, delay);
+  const width = max > 0 ? (value / max) * 100 : 0;
   return (
     <div className={`row${top ? " is-top" : ""}`} role="listitem">
       <Icon aria-hidden="true" style={{ color }} />
-      <span className="label"><span className="name">{name}</span><span className="meaning">{meaning}</span></span>
-      <span className="bar" aria-hidden="true"><span className="fill" style={{ width: `${value * 10}%`, background: color, animationDelay: `${delay}ms` }} /></span>
+      <span className="label">
+        <span className="name">{name}</span><span className="meaning">{meaning}</span>
+        {bodies.length > 0 && <span className="sr-only">Planeten: {bodies.join(", ")}.</span>}
+      </span>
       <span className="count"><strong>{shown}</strong><span className="of">von 10</span></span>
+      <span className="bar" aria-hidden="true">
+        {value > 0 && (
+          <span className="fill" style={{ width: `${width}%`, minWidth: `${bodies.length * 18 + 14}px`, background: color, color: ink, animationDelay: `${delay}ms` }}>
+            {bodies.map(b => <span key={b} className="glyph" title={b}>{glyph(b)}</span>)}
+          </span>
+        )}
+      </span>
     </div>
   );
 }
@@ -231,56 +241,75 @@ function BalanceRow({ icon: Icon, name, meaning, value, color, delay, top }: {
 export function Balance({ chart }: { chart: ChartOutput }) {
   const v = voice(chart);
   const { elements, qualities } = balance(chart);
+  const bodiesBy = (pick: (i: number) => string) => {
+    const out: Record<string, string[]> = {};
+    for (const n of MAIN_PLANETS) {
+      const p = chart.planets[n];
+      if (p) (out[pick(signIndex(p.sign))] ??= []).push(n);
+    }
+    return out;
+  };
+  const elBodies = bodiesBy(i => ELEMENTS[i % 4]);
+  const qBodies = bodiesBy(i => QUALITIES[i % 3]);
   const maxE = Math.max(...Object.values(elements));
   const minE = Math.min(...Object.values(elements));
   const topE = ELEMENTS.filter(e => elements[e] === maxE);
   const lowE = ELEMENTS.filter(e => elements[e] === minE && minE < maxE);
   const maxQ = Math.max(...Object.values(qualities));
+  const minQ = Math.min(...Object.values(qualities));
   const topQ = QUALITIES.filter(q => qualities[q] === maxQ);
+  const lowQ = QUALITIES.filter(q => qualities[q] === minQ && minQ < maxQ);
+  const byCount = <K extends string>(keys: readonly K[], counts: Record<K, number>) => [...keys].sort((a, b) => counts[b] - counts[a]);
+  const has = v.self ? "Du hast" : `${chart.input.name ?? "Diese Person"} hat`;
+  const topText = topE.map(e => ELEMENT_HAVE[e]);
+  const summary = `${joinDe(topE)} ${topE.length > 1 ? "geben" : "gibt"} den Ton an.`
+    + (lowQ.length === 1 ? ` ${QUALITY_MEANING[lowQ[0]][0]} ist ${v.self ? "dein" : "das"} Übungsfeld.` : "");
   return (
     <section className="card rise" aria-labelledby="bal-h" style={{ animationDelay: "200ms" }}>
-      <div className="section-head"><h2 id="bal-h">{v.self ? "Deine Energie-Balance" : "Energie-Balance"}</h2></div>
-      <p className="lead">Jedes Tierkreiszeichen gehört zu einem Element: Feuer, Erde, Luft oder Wasser. Hier {v.self ? "siehst du, wie sich deine" : "siehst du, wie sich die"} zehn Planeten darauf verteilen. Je mehr Planeten in einem Element stehen, desto stärker {v.self ? "prägt dich" : "prägt"} diese Energie.</p>
+      <div className="section-head"><h2 id="bal-h">{v.self ? "Deine Energie-Balance" : "Energie-Balance"}</h2>
+        <span className="note">10 Planeten · gleich gezählt</span></div>
+      <p className="bal-summary">{summary}</p>
       <div className="balance">
         <div className="panel">
           <div className="panel-head">
             <h3>Elemente</h3>
-            <p className="scale">{v.self ? "Deine" : "Die"} Grundenergie. &#8222;3 von 10&#8220; heißt: 3 der 10 Planeten stehen in einem Zeichen dieses Elements.</p>
+            <p className="scale">{v.self ? "Deine" : "Die"} Grundenergie</p>
           </div>
           <div className="rows" role="list">
-            {ELEMENTS.map((e, i) => (
-              <BalanceRow key={e} icon={ELEMENT_ICON[e]} name={e} meaning={ELEMENT_MEANING[e]} value={elements[e]}
-                color={`var(--el-${e.toLowerCase()})`} delay={250 + i * 80} top={elements[e] === maxE} />
+            {byCount(ELEMENTS, elements).map((e, i) => (
+              <BalanceRow key={e} icon={ELEMENT_ICON[e]} name={e} meaning={ELEMENT_MEANING[e]} value={elements[e]} max={maxE}
+                bodies={elBodies[e] ?? []} color={`var(--el-${e.toLowerCase()})`} ink="var(--on-el)" delay={250 + i * 80} top={elements[e] === maxE} />
             ))}
           </div>
-          <div className="panel-foot">
-            <p className="takeaway"><strong>Die meisten Planeten stehen in {joinDe(topE)}.</strong> {v.self ? strengths(topE, "Du", "hast") : strengths(topE, chart.input.name ?? "Diese Person", "hat")}</p>
-            {lowE.length > 0 && (
-              <p className="takeaway soft"><strong>{joinDe(lowE)} {lowE.length > 1 ? "kommen" : "kommt"} seltener vor.</strong> Das ist keine Schwäche, sondern ein Bereich, den {v.subject} bewusst üben {v.self ? "kannst" : "kann"}: {lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie ")}.</p>
-            )}
-          </div>
+          <dl className="bal-notes">
+            <div><dt>Das heißt</dt><dd>{has} {topText.length === 2 ? `${topText[0]} – und ebenso ${topText[1]}` : joinDe(topText)}.</dd></div>
+            {lowE.length > 0 && <div><dt>Übungsfeld</dt><dd>{capitalize(lowE.map(e => `${ELEMENT_PRACTICE[e]} (${e})`).join(" sowie "))}.</dd></div>}
+          </dl>
         </div>
         <div className="panel">
           <div className="panel-head">
             <h3>Handlungsweise</h3>
-            <p className="scale">Wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}. Jedes Zeichen hat eine Art zu handeln: anfangen, dranbleiben oder anpassen.</p>
+            <p className="scale">Wie {v.subject} Dinge {v.self ? "angehst" : "angeht"}</p>
           </div>
           <div className="rows" role="list">
-            {QUALITIES.map((q, i) => (
-              <BalanceRow key={q} icon={QUALITY_ICON[q]} value={qualities[q]} color="var(--accent)"
+            {byCount(QUALITIES, qualities).map((q, i) => (
+              <BalanceRow key={q} icon={QUALITY_ICON[q]} value={qualities[q]} max={maxQ} bodies={qBodies[q] ?? []}
+                color="var(--accent)" ink="var(--on-accent)"
                 name={<>{QUALITY_MEANING[q][0]} <span className="muted small">({q})</span></>}
                 meaning={QUALITY_MEANING[q][1]} delay={250 + i * 80} top={qualities[q] === maxQ} />
             ))}
           </div>
-          <div className="panel-foot">
-            <p className="takeaway"><strong>Die meisten Planeten ({maxQ} von 10) stehen in Zeichen, die {joinDe(topQ.map(q => QUALITY_SIMPLE[q].verb))}.</strong> {topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</p>
-          </div>
+          <dl className="bal-notes">
+            <div><dt>Das heißt</dt><dd>{topQ.map(q => (v.self ? QUALITY_SIMPLE[q].self : QUALITY_SIMPLE[q].other)).join(" ")}</dd></div>
+            {lowQ.length > 0 && <div><dt>Übungsfeld</dt><dd>{capitalize(lowQ.map(q => QUALITY_PRACTICE[q]).join(" und "))}.</dd></div>}
+          </dl>
         </div>
       </div>
       <details className="howto">
         <summary><ChevronRight aria-hidden="true" />So liest {v.self ? "du" : "man"} das</summary>
         <ul>
-          <li>Gezählt werden die zehn Planeten von Sonne bis Pluto. Jeder zählt gleich viel.</li>
+          <li>Jedes Tierkreiszeichen gehört zu einem Element (Feuer, Erde, Luft, Wasser) und zu einer Handlungsweise (anfangen, dranbleiben, anpassen).</li>
+          <li>Gezählt werden die zehn Planeten von Sonne bis Pluto. Jeder zählt gleich viel. Im Balken stehen ihre Symbole.</li>
           <li>Gleichmäßig verteilt wären es etwa 2 bis 3 pro Element und 3 bis 4 pro Handlungsweise.</li>
           <li><strong>Mehr</strong> heißt: Diese Energie ist {v.dative} vertraut. <strong>Weniger</strong> heißt: Hier gibt es etwas zu entdecken.</li>
           <li>Das Ganze zeigt eine Tendenz. In der Analyse zählen Sonne, Mond und Aszendent mehr.</li>
@@ -300,7 +329,7 @@ export function WheelActions() {
   );
 }
 
-const PARTS: { id: string; self: string; other: (n: string) => string; sub: string }[] = [
+export const PARTS: { id: string; self: string; other: (n: string) => string; sub: string }[] = [
   { id: "A", self: "Deine Horoskopdaten", other: n => `${genitive(n)} Horoskopdaten`, sub: "Was sofort auffällt" },
   { id: "B", self: "Wer du bist", other: n => `Wer ${n} ist`, sub: "Persönlichkeit, Gefühle, Denken" },
   { id: "C", self: "Wie du liebst", other: n => `Wie ${n} liebt`, sub: "Nähe, Deszendent, Vertrauen" },
@@ -312,37 +341,44 @@ const PARTS: { id: string; self: string; other: (n: string) => string; sub: stri
   { id: "I", self: "Reflexion", other: () => "Reflexion", sub: "Fragen zum Nachdenken" },
 ];
 
-export function Chapters({ perspective, name, written = [] }: { perspective: Perspective; name: string | null; written?: string[] }) {
+export const partTitle = (p: (typeof PARTS)[number], perspective: Perspective, name: string | null) =>
+  (perspective === "other" && name ? p.other(name) : p.self);
+
+/** Erstes noch nicht angefragtes Kapitel. */
+export const nextPart = (asked: string[]) => PARTS.find(p => !asked.includes(p.id)) ?? null;
+
+export function Chapters({ perspective, name, written = [], onAsk }: {
+  perspective: Perspective; name: string | null; written?: string[]; onAsk?: (id: string) => void;
+}) {
   const [sent, setSent] = useState<string | null>(null);
   const done = new Set(written);
-  const titleOf = (p: (typeof PARTS)[number]) => (perspective === "other" && name ? p.other(name) : p.self);
+  const self = perspective !== "other";
+  const titleOf = (p: (typeof PARTS)[number]) => partTitle(p, perspective, name);
   const ask = async (p: (typeof PARTS)[number]) => {
     setSent(p.id);
+    onAsk?.(p.id);
     await sendMessage(done.has(p.id)
       ? `Schreib bitte Teil ${p.id} · ${titleOf(p)} noch einmal.`
       : `Schreib bitte Teil ${p.id} · ${titleOf(p)}.`);
   };
   const open = PARTS.filter(p => !done.has(p.id));
+  const next = open[0] ?? null;
+  const percent = Math.round((done.size / PARTS.length) * 100);
   return (
     <section aria-labelledby="ch-h">
       <div className="section-head">
-        <h2 id="ch-h">Deine Analyse · wähle ein Kapitel</h2>
+        <h2 id="ch-h">{self ? "Deine Analyse" : "Die Analyse"} · wähle ein Kapitel</h2>
         <span className="note">Enki schreibt es dann im Chat</span>
       </div>
-      {done.size > 0 ? (
-        <p className="lead">
-          <strong>{done.size} von {PARTS.length} Kapiteln gelesen.</strong>{" "}
-          {open.length ? `Als Nächstes zum Beispiel: ${titleOf(open[0])}.` : "Du hast alle Kapitel gelesen – gern noch einmal vertiefen."}
-        </p>
-      ) : (
-        <p className="lead">Du bestimmst die Reihenfolge. Jedes Kapitel ist eine eigene Antwort – beginne mit dem, was dich gerade am meisten interessiert.</p>
-      )}
+      <p className="lead">{self ? "Du bestimmst" : "Ihr bestimmt"} die Reihenfolge. Jedes Kapitel ist eine eigene Antwort – {self ? "beginne" : "beginnt"} mit dem, was gerade am meisten interessiert.</p>
       <div className="chapters">
         {PARTS.map(p => {
           const isDone = done.has(p.id);
+          const isNext = next?.id === p.id;
           return (
-            <button key={p.id} type="button" className={`chapter${isDone ? " is-done" : ""}`} aria-pressed={sent === p.id}
+            <button key={p.id} type="button" className={`chapter${isDone ? " is-done" : ""}${isNext ? " is-next" : ""}`} aria-pressed={sent === p.id}
               onClick={() => void ask(p)} title={isDone ? "Bereits geschrieben – noch einmal lesen" : undefined}>
+              {isNext && <span className="next-badge">Als Nächstes</span>}
               <span className={`letter${isDone ? " done" : ""}`} aria-hidden="true">{isDone || sent === p.id ? <Check size={18} /> : p.id}</span>
               <span>
                 <span className="title">{titleOf(p)}</span>
@@ -352,16 +388,30 @@ export function Chapters({ perspective, name, written = [] }: { perspective: Per
           );
         })}
       </div>
+      <div className="progress">
+        <div className="progress-top">
+          <span>{self ? "Dein Fortschritt" : "Fortschritt"}</span>
+          <strong>{done.size} von {PARTS.length} Kapiteln</strong>
+        </div>
+        <div className="progress-bar" role="progressbar" aria-label="Gelesene Kapitel" aria-valuemin={0} aria-valuemax={PARTS.length} aria-valuenow={done.size}
+          aria-valuetext={`${done.size} von ${PARTS.length} Kapiteln gelesen`}>
+          <span style={{ width: `${percent}%` }} />
+        </div>
+        <p className="small muted">
+          {next ? (done.size ? `Als Nächstes zum Beispiel: Teil ${next.id} · ${titleOf(next)}.` : `${self ? "Starte" : "Startet"} zum Beispiel mit Teil ${next.id} · ${titleOf(next)}.`)
+            : "Alle Kapitel gelesen – gern noch einmal vertiefen."}
+        </p>
+      </div>
       <p className="sr-only" aria-live="polite">{sent ? `Teil ${sent} wurde im Chat angefragt.` : ""}</p>
       {done.size > 0 && <p className="sr-only">Bereits geschrieben: {[...done].join(", ")}.</p>}
     </section>
   );
 }
 
-export function DataTable({ chart }: { chart: ChartOutput }) {
+export function DataTable({ chart, open = false }: { chart: ChartOutput; open?: boolean }) {
   const rows = [...Object.entries(chart.planets), ...Object.entries(chart.axes).map(([n, p]) => [n, { ...p, house: null, retrograde: null }] as const)];
   return (
-    <details className="data card">
+    <details className="data card" open={open}>
       <summary><ChevronRight aria-hidden="true" />Alle Positionen</summary>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Alle Positionen, horizontal scrollbar">
         <table>

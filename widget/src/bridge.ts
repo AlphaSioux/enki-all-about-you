@@ -2,8 +2,11 @@
 // Verbindung zum Host: MCP-Apps-Bridge (postMessage, JSON-RPC) mit window.openai als Fallback.
 import type { FullChart, Theme, ToolOutput } from "./types";
 
+export type DisplayMode = "inline" | "fullscreen" | "pip";
+
 interface OpenAiGlobals {
   theme?: Theme;
+  displayMode?: DisplayMode;
   toolOutput?: ToolOutput | null;
   toolResponseMetadata?: { chart?: FullChart } | null;
   widgetState?: Record<string, unknown> | null;
@@ -22,6 +25,8 @@ export interface HostSnapshot {
   output: ToolOutput | null;
   full: FullChart | null;
   theme: Theme | null;
+  /** Anzeigemodus laut Host; null, solange der Host nichts gemeldet hat. */
+  mode: DisplayMode | null;
   error: boolean;
 }
 
@@ -32,7 +37,7 @@ let hostOrigin = "*";
 let nextId = 1;
 const pending = new Map<number | string, (value: unknown) => void>();
 const listeners = new Set<Listener>();
-let snapshot: HostSnapshot = { output: null, full: null, theme: null, error: false };
+let snapshot: HostSnapshot = { output: null, full: null, theme: null, mode: null, error: false };
 let bridgeResult = false;
 
 const inFrame = () => window.parent !== window;
@@ -59,12 +64,18 @@ function asTheme(value: unknown): Theme | null {
   return value === "light" || value === "dark" ? value : null;
 }
 
+function asMode(value: unknown): DisplayMode | null {
+  return value === "inline" || value === "fullscreen" || value === "pip" ? value : null;
+}
+
 function readGlobals() {
   const o = window.openai;
   if (!o) return;
   const patch: Partial<HostSnapshot> = {};
   const theme = asTheme(o.theme);
   if (theme) patch.theme = theme;
+  const mode = asMode(o.displayMode);
+  if (mode && mode !== snapshot.mode) patch.mode = mode;
   if (!bridgeResult && o.toolOutput) {
     patch.output = o.toolOutput;
     patch.full = o.toolResponseMetadata?.chart ?? null;
@@ -87,6 +98,8 @@ export function startBridge() {
       if (event.origin !== "null") hostOrigin = event.origin;
       const theme = asTheme(msg.result.hostContext?.theme);
       if (theme) emit({ theme });
+      const mode = asMode(msg.result.hostContext?.displayMode);
+      if (mode) emit({ mode });
       post({ method: "ui/notifications/initialized", params: {} });
       return;
     }
@@ -102,8 +115,12 @@ export function startBridge() {
     } else if (msg.method === "ui/notifications/host-context-changed") {
       const theme = asTheme(msg.params?.theme);
       if (theme) emit({ theme });
+      const mode = asMode(msg.params?.displayMode);
+      if (mode) emit({ mode });
     }
   });
+  // Browser-Vollbild (Ersatzweg ohne Host) zählt ebenfalls als Vollbild.
+  document.addEventListener("fullscreenchange", () => emit({ mode: document.fullscreenElement ? "fullscreen" : "inline" }));
   window.addEventListener("openai:set_globals", readGlobals);
   readGlobals();
   if (inFrame()) post({ id: INIT_ID, method: "ui/initialize", params: {
@@ -131,17 +148,37 @@ export async function callTool<T>(name: string, args: Record<string, unknown>): 
   return null;
 }
 
-export async function requestFullscreen() {
+/** Bittet den Host um Vollbild. Liefert true, wenn der Wechsel bestätigt wurde. */
+export async function requestFullscreen(): Promise<boolean> {
   try {
-    if (window.openai?.requestDisplayMode) return await window.openai.requestDisplayMode({ mode: "fullscreen" });
+    if (window.openai?.requestDisplayMode) {
+      const result = await window.openai.requestDisplayMode({ mode: "fullscreen" }) as { mode?: unknown } | undefined;
+      const mode = asMode(result?.mode) ?? asMode(window.openai.displayMode);
+      if (mode) emit({ mode });
+      return mode === "fullscreen";
+    }
     if (inFrame()) {
-      const result = await request("ui/request-display-mode", { mode: "fullscreen" }).catch(() => null);
-      if (result) return result;
+      const result = await request<{ mode?: unknown } | null>("ui/request-display-mode", { mode: "fullscreen" }, 4000).catch(() => null);
+      const mode = asMode(result?.mode);
+      if (mode) { emit({ mode }); return mode === "fullscreen"; }
     }
   } catch { /* Browser-Vollbild ist der dokumentierte Ersatz. */ }
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-    return document.documentElement.requestFullscreen().catch(() => null);
+    return document.documentElement.requestFullscreen().then(() => true, () => false);
   }
+  return false;
+}
+
+/** Zurück in den Chat-Modus. */
+export async function requestInline() {
+  try {
+    if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+    if (window.openai?.requestDisplayMode) { await window.openai.requestDisplayMode({ mode: "inline" }); emit({ mode: "inline" }); return; }
+    if (inFrame()) {
+      const result = await request<{ mode?: unknown } | null>("ui/request-display-mode", { mode: "inline" }, 4000).catch(() => null);
+      emit({ mode: asMode(result?.mode) ?? "inline" });
+    }
+  } catch { /* Der Host bietet eigene Schließen-Knöpfe. */ }
 }
 
 export function loadWidgetState<T>(key: string): T | null {

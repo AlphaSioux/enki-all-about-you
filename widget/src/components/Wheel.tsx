@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Horoskop-Rad: AC links, Tierkreis gegen den Uhrzeigersinn, Aspekte im Inneren.
+import type React from "react";
 import type { Aspect } from "../types";
 import { MAIN_PLANETS, SIGNS, SIGN_GLYPHS, glyph, type WheelData } from "../astro";
 
@@ -17,7 +18,18 @@ const ASPECT_STYLE: Record<string, { color: string; dash?: string }> = {
 
 const norm = (a: number) => ((a % 360) + 360) % 360;
 
-export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspect[]; label: string }) {
+interface WheelProps {
+  data: WheelData;
+  aspects: Aspect[];
+  label: string;
+  /** Hervorgehobener Faktor (Überfahren, Fokus oder Antippen). */
+  active?: string | null;
+  onActive?: (name: string | null) => void;
+  onPick?: (name: string) => void;
+}
+
+export function Wheel({ data, aspects, label, active = null, onActive, onPick }: WheelProps) {
+  const interactive = Boolean(onActive || onPick);
   const angle = (lon: number) => (180 + lon - data.ac) * Math.PI / 180;
   const pt = (lon: number, r: number) => [C + r * Math.cos(angle(lon)), C - r * Math.sin(angle(lon))] as const;
   const f = (n: number) => n.toFixed(2);
@@ -39,13 +51,15 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
   const lineable = new Set([...MAIN_PLANETS, "AC", "MC"]);
   const lines = aspects.filter(a => ASPECT_STYLE[a.aspect] && lineable.has(a.a) && lineable.has(a.b)
     && position[a.a] !== undefined && position[a.b] !== undefined);
+  // Beim Hervorheben: beteiligte Linien und Partner bleiben hell, der Rest tritt zurück.
+  const partners = new Set(active ? lines.filter(a => a.a === active || a.b === active).flatMap(a => [a.a, a.b]) : []);
   const axes = [
     { lon: data.ac, label: "AC" }, { lon: data.ac + 180, label: "DC" },
     { lon: data.mc, label: "MC" }, { lon: data.mc + 180, label: "IC" },
   ];
 
   return (
-    <svg className="wheel" viewBox="-24 -24 448 448" role="img" aria-labelledby="wheel-title wheel-desc">
+    <svg className={`wheel${active ? " has-active" : ""}`} viewBox="-24 -24 448 448" role="img" aria-labelledby="wheel-title wheel-desc">
       <title id="wheel-title">Horoskop-Rad</title>
       <desc id="wheel-desc">{label}</desc>
       <defs>
@@ -130,7 +144,8 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
           const width = Math.max(0.7, Math.min(1.8, 1.9 - a.orb_deg * 0.2));
           // pathLength=1 macht alle Linien gleich lang: so zeichnen sie sich im Stylesheet
           // gleichmäßig nach, unabhängig davon, wie weit die Planeten auseinanderstehen.
-          return <line key={i} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={style.color} strokeWidth={width}
+          const on = active !== null && (a.a === active || a.b === active);
+          return <line key={i} className={on ? "on" : undefined} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} stroke={style.color} strokeWidth={width}
             strokeDasharray={style.dash} pathLength={style.dash ? undefined : 1} strokeLinecap="round" opacity="0.85"
             style={{ animationDelay: `${600 + i * 28}ms` }} />;
         })}
@@ -142,7 +157,18 @@ export function Wheel({ data, aspects, label }: { data: WheelData; aspects: Aspe
           const [gx, gy] = pt(placed[i], R.planet);
           const minor = !MAIN_PLANETS.includes(b.name);
           return (
-            <g key={b.name} className="planet" style={{ animationDelay: `${300 + i * 45}ms` }}>
+            <g key={b.name} className={`planet${b.name === active ? " is-active" : partners.has(b.name) ? " is-partner" : ""}`}
+              style={{ animationDelay: `${300 + i * 45}ms` }}
+              {...(interactive ? {
+                role: "button", tabIndex: 0,
+                "aria-label": `${b.name}${b.retrograde ? ", rückläufig" : ""} – Details zeigen`,
+                onMouseEnter: () => onActive?.(b.name), onMouseLeave: () => onActive?.(null),
+                onFocus: () => onActive?.(b.name), onBlur: () => onActive?.(null),
+                onClick: () => onPick?.(b.name),
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick?.(b.name); } },
+              } : {})}>
+              {/* Unsichtbare, größere Trefferfläche (≈ 44 px auf dem Telefon). */}
+              {interactive && <circle className="hit" cx={f(gx)} cy={f(gy)} r="17" fill="transparent" />}
               <line x1={f(tx1)} y1={f(ty1)} x2={f(tx2)} y2={f(ty2)} stroke="var(--accent)" strokeWidth="1.4" />
               <circle cx={f(gx)} cy={f(gy)} r={minor ? 9.5 : 11.5} fill="url(#enki-medal)" stroke="var(--hairline)" strokeWidth="1" filter="url(#enki-lift)" />
               <text x={f(gx)} y={f(gy)} fontSize={minor ? 12 : 15} fill={minor ? "var(--text-muted)" : "var(--text)"} textAnchor="middle" dominantBaseline="central">{glyph(b.name)}</text>
